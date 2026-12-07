@@ -13,6 +13,9 @@
  *  3. clicked real <a href="http..."> is a candidate too (ignored by default, see filter below)
  *  4. `filter` decides if popup should be shown, then cancelable "link-popup:show" event is dispatched
  *  5. popup (native popover, top layer) is positioned above the clicked url, below when there is no space
+ *  6. the url the popup belongs to is highlighted with a box (box-shadow) for as long as the popup is visible.
+ *     The box is an element of this component drawn over the url (top layer, pointer-events: none),
+ *     so also here nothing is changed in the DOM of the page. Style it with link-popup::part(highlight)
  *
  * Usage:
  *
@@ -45,6 +48,9 @@
  *   linkPopup().show("https://example.com", element.getBoundingClientRect()); // show manually
  *   linkPopup().hide();
  *
+ *   link-popup::part(highlight) { box-shadow: 0 0 0 2px red; }  // css: look of the box around the url
+ *   link-popup::part(highlight) { display: none; }              // css: no box at all
+ *
  *   <link-popup target="_blank"></link-popup> // "Open link" opens new tab
  *
  * Inside other web components: see README.md next to this file.
@@ -63,6 +69,8 @@ const TOLERANCE = 1;
 const GAP = 6;
 const MARGIN = 4;
 const DRAG = 5;
+// how much the box highlighting the url is bigger than the text of the url: [horizontally, vertically]
+const HIGHLIGHT_PAD = [2, 1];
 // ms - how long mouse has to rest over the url to count as "hover"
 const HOVER_DELAY = 150;
 // ms - how long popup shown on hover stays after mouse left the url and the popup
@@ -117,9 +125,30 @@ const CSS = `
     }
   }
 }
+/* layer over the whole viewport for boxes highlighting the url, transparent for the mouse */
+.highlights {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+  z-index: 2147483646;
+}
+.highlight {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px rgb(26 115 232 / 90%);
+}
 `;
 const HTML = `
 <style>${CSS}</style>
+<div class="highlights" aria-hidden="true" hidden></div>
 <div class="popup" part="popup" data-testid="link-popup" hidden>
   <span class="copy" part="copy" role="button" tabindex="0" data-testid="link-popup-copy">Copy</span>
   <a class="open" part="open" rel="noopener noreferrer" data-testid="link-popup-open">Open link</a>
@@ -139,6 +168,98 @@ function pickRect(rects, x, y) {
         }
     }
     return null;
+}
+/**
+ * Boxes of the text between two positions in the list of text nodes.
+ * Asked node by node on purpose: Range spanning many nodes returns also boxes of whole elements
+ * it contains (e.g. full width of a line of ACE editor), and these are not the text of the url.
+ */
+function textRects(nodes, startNode, startOffset, endNode, endOffset, range) {
+    const rects = [];
+    let inside = false;
+    for (const node of nodes) {
+        if (node === startNode) {
+            inside = true;
+        }
+        if (inside) {
+            range.setStart(node, node === startNode ? startOffset : 0);
+            range.setEnd(node, node === endNode ? endOffset : node.data.length);
+            rects.push(...Array.from(range.getClientRects()));
+        }
+        if (node === endNode) {
+            break;
+        }
+    }
+    return rects;
+}
+/**
+ * Joins boxes lying in the same line of text into one box.
+ * Url split into many <span>s has many boxes - highlighted should be the url, not each piece of it.
+ * Url wrapped to many lines ends with one box per line.
+ */
+function mergeLines(rects) {
+    const lines = [];
+    for (const rect of Array.from(rects)) {
+        const height = rect.bottom - rect.top;
+        if (rect.right - rect.left <= 0 || height <= 0) {
+            continue;
+        }
+        // the same line = boxes overlap vertically by more than half of the lower one
+        const line = lines.find((l) => {
+            const overlap = Math.min(l.bottom, rect.bottom) - Math.max(l.top, rect.top);
+            return overlap > Math.min(l.bottom - l.top, height) / 2;
+        });
+        if (line) {
+            line.left = Math.min(line.left, rect.left);
+            line.top = Math.min(line.top, rect.top);
+            line.right = Math.max(line.right, rect.right);
+            line.bottom = Math.max(line.bottom, rect.bottom);
+        }
+        else {
+            lines.push({ left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom });
+        }
+    }
+    return lines;
+}
+/**
+ * Cuts boxes to what is really visible: part of the url can be scrolled out of an ancestor
+ * with "overflow: hidden | auto | scroll" (long line in <pre> or in ACE editor). Boxes highlighting the url
+ * are drawn in the top layer, where nothing clips them, so without this they would stick out of that ancestor.
+ */
+function clipRects(rects, from) {
+    let result = rects;
+    let current = from;
+    while (current && result.length > 0) {
+        // overflow of <body> and <html> belongs to the viewport
+        if (current instanceof Element && current !== document.body && current !== document.documentElement) {
+            const style = getComputedStyle(current);
+            const clipX = style.overflowX !== "visible";
+            const clipY = style.overflowY !== "visible";
+            // overflow doesn't apply to inline elements
+            if ((clipX || clipY) && style.display !== "inline" && style.display !== "contents") {
+                const box = current.getBoundingClientRect();
+                const left = box.left + current.clientLeft;
+                const top = box.top + current.clientTop;
+                const right = left + current.clientWidth;
+                const bottom = top + current.clientHeight;
+                result = result
+                    .map((rect) => ({
+                    left: clipX ? Math.max(rect.left, left) : rect.left,
+                    top: clipY ? Math.max(rect.top, top) : rect.top,
+                    right: clipX ? Math.min(rect.right, right) : rect.right,
+                    bottom: clipY ? Math.min(rect.bottom, bottom) : rect.bottom,
+                }))
+                    .filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
+            }
+            // ancestors of fixed element don't clip it
+            if (style.position === "fixed") {
+                break;
+            }
+        }
+        // up the tree as it is rendered: through <slot> and out of the shadow root
+        current = current.assignedSlot || current.parentNode || current.host || null;
+    }
+    return result;
 }
 /**
  * Finds text node rendered under the pointer, searching down from the clicked element.
@@ -235,6 +356,7 @@ export class LinkPopup extends HTMLElement {
     _pattern = DEFAULT_PATTERN;
     _joinSelector = DEFAULT_JOIN_SELECTOR;
     popup;
+    highlights;
     copyEl;
     openEl;
     usePopover;
@@ -254,6 +376,7 @@ export class LinkPopup extends HTMLElement {
         const shadow = this.attachShadow({ mode: "open" });
         shadow.innerHTML = HTML;
         this.popup = shadow.querySelector(".popup");
+        this.highlights = shadow.querySelector(".highlights");
         this.copyEl = shadow.querySelector(".copy");
         this.openEl = shadow.querySelector(".open");
         // native popover renders in the top layer - above everything, no z-index needed.
@@ -262,6 +385,8 @@ export class LinkPopup extends HTMLElement {
         if (this.usePopover) {
             this.popup.setAttribute("popover", "manual");
             this.popup.removeAttribute("hidden");
+            this.highlights.setAttribute("popover", "manual");
+            this.highlights.removeAttribute("hidden");
         }
         this.copyEl.addEventListener("click", () => this.copy());
         this.copyEl.addEventListener("keydown", (e) => {
@@ -421,6 +546,7 @@ export class LinkPopup extends HTMLElement {
             found = {
                 url: anchor.href,
                 rect: pickRect(anchor.getClientRects(), x, y) || anchor.getBoundingClientRect(),
+                highlight: clipRects(mergeLines(anchor.getClientRects()), anchor),
             };
         }
         else {
@@ -453,7 +579,7 @@ export class LinkPopup extends HTMLElement {
             cancelable: true,
         }));
         if (notCancelled) {
-            this.show(found.url, found.rect, x, eventType);
+            this.show(found.url, found.rect, x, eventType, found.highlight);
         }
     }
     /**
@@ -482,7 +608,8 @@ export class LinkPopup extends HTMLElement {
             range.setEnd(endNode, endOffset);
             const rect = pickRect(range.getClientRects(), x, y);
             if (rect) {
-                return { url, rect };
+                const rects = textRects(nodes, startNode, startOffset, endNode, endOffset, range);
+                return { url, rect, highlight: clipRects(mergeLines(rects), startNode) };
             }
         }
         return null;
@@ -535,8 +662,11 @@ export class LinkPopup extends HTMLElement {
      *
      * eventType "click" (default): popup stays until click outside, scroll, Escape ...
      * eventType "hover": additionally popup hides itself when mouse leaves the box and the popup.
+     *
+     * highlight: boxes (viewport coordinates) to highlight for as long as popup is visible, default: the given box.
+     * Url wrapped to many lines has one box per line. Empty array - nothing is highlighted.
      */
-    show(url, rect, pointerX, eventType = "click") {
+    show(url, rect, pointerX, eventType = "click", highlight = [rect]) {
         this.hide();
         this.url = url;
         this.rect = rect;
@@ -550,10 +680,24 @@ export class LinkPopup extends HTMLElement {
             this.openEl.removeAttribute("target");
         }
         this.copyEl.textContent = "Copy";
+        const [padX, padY] = HIGHLIGHT_PAD;
+        this.highlights.replaceChildren(...highlight.map((box) => {
+            const element = document.createElement("div");
+            element.className = "highlight";
+            element.setAttribute("part", "highlight");
+            element.style.left = `${box.left - padX}px`;
+            element.style.top = `${box.top - padY}px`;
+            element.style.width = `${box.right - box.left + 2 * padX}px`;
+            element.style.height = `${box.bottom - box.top + 2 * padY}px`;
+            return element;
+        }));
+        // order matters: shown later = higher in the top layer, popup has to be above the boxes
         if (this.usePopover) {
+            this.highlights.showPopover();
             this.popup.showPopover();
         }
         else {
+            this.highlights.hidden = false;
             this.popup.hidden = false;
         }
         const width = this.popup.offsetWidth;
@@ -615,17 +759,20 @@ export class LinkPopup extends HTMLElement {
         this.opened.abort();
         this.opened = null;
         this.rect = null;
-        if (this.usePopover) {
-            try {
-                this.popup.hidePopover();
+        for (const element of [this.popup, this.highlights]) {
+            if (this.usePopover) {
+                try {
+                    element.hidePopover();
+                }
+                catch (e) {
+                    // already hidden or disconnected
+                }
             }
-            catch (e) {
-                // already hidden or disconnected
+            else {
+                element.hidden = true;
             }
         }
-        else {
-            this.popup.hidden = true;
-        }
+        this.highlights.replaceChildren();
     }
     async copy() {
         try {

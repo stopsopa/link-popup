@@ -20,7 +20,7 @@ It is also an agent skill which teaches your coding agent to add it to your proj
 npx skills add stopsopa/link-popup
 
 # globally (all your projects), for Claude Code, no questions
-npx skills add stopsopa/link-popup --skill link-popup --global --agent claude-code --yes
+npx skills add stopsopa/link-popup -a claude-code universal -y
 
 # later: get the newest version
 npx skills update link-popup

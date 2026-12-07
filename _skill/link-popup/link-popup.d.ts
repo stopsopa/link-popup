@@ -13,6 +13,9 @@
  *  3. clicked real <a href="http..."> is a candidate too (ignored by default, see filter below)
  *  4. `filter` decides if popup should be shown, then cancelable "link-popup:show" event is dispatched
  *  5. popup (native popover, top layer) is positioned above the clicked url, below when there is no space
+ *  6. the url the popup belongs to is highlighted with a box (box-shadow) for as long as the popup is visible.
+ *     The box is an element of this component drawn over the url (top layer, pointer-events: none),
+ *     so also here nothing is changed in the DOM of the page. Style it with link-popup::part(highlight)
  *
  * Usage:
  *
@@ -45,6 +48,9 @@
  *   linkPopup().show("https://example.com", element.getBoundingClientRect()); // show manually
  *   linkPopup().hide();
  *
+ *   link-popup::part(highlight) { box-shadow: 0 0 0 2px red; }  // css: look of the box around the url
+ *   link-popup::part(highlight) { display: none; }              // css: no box at all
+ *
  *   <link-popup target="_blank"></link-popup> // "Open link" opens new tab
  *
  * Inside other web components: see README.md next to this file.
@@ -70,6 +76,7 @@ export declare class LinkPopup extends HTMLElement {
     private _pattern;
     private _joinSelector;
     private popup;
+    private highlights;
     private copyEl;
     private openEl;
     private usePopover;
@@ -139,8 +146,11 @@ export declare class LinkPopup extends HTMLElement {
      *
      * eventType "click" (default): popup stays until click outside, scroll, Escape ...
      * eventType "hover": additionally popup hides itself when mouse leaves the box and the popup.
+     *
+     * highlight: boxes (viewport coordinates) to highlight for as long as popup is visible, default: the given box.
+     * Url wrapped to many lines has one box per line. Empty array - nothing is highlighted.
      */
-    show(url: string, rect: LinkPopupRect, pointerX?: number, eventType?: LinkPopupEventType): void;
+    show(url: string, rect: LinkPopupRect, pointerX?: number, eventType?: LinkPopupEventType, highlight?: LinkPopupRect[]): void;
     hide(): void;
     private copy;
 }

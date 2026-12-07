@@ -104,6 +104,9 @@ popup.show("https://example.com", element.getBoundingClientRect()); // show manu
 popup.hide();
 ```
 
+`show(url, rect, pointerX?, eventType?, highlight?)` - `highlight` is the list of boxes to highlight
+(see "Highlight of the url"), default `[rect]`, `[]` for none.
+
 ```html
 <!-- "Open link" opens new tab -->
 <link-popup target="_blank"></link-popup>
@@ -117,6 +120,18 @@ Trailing `. , ; : ! ?` and a closing bracket without its pair are cut from the f
 Popup closes on: click outside, scroll, wheel, touchmove, resize, Escape.
 Popup is not shown: with CMD/CTRL pressed, after drag (selecting text), when some text is selected.
 
+## Highlight of the url
+
+For as long as the popup is visible, the url it belongs to is marked with a box (`box-shadow`).
+
+The DOM of the page is not modified for that too: the box is an element of `<link-popup>` itself (in its shadow root),
+drawn over the url in the top layer with `pointer-events: none`. Its position comes from the `Range` of the found url,
+so it works everywhere the popup does (ACE editor, open and closed shadow roots, real `<a>`).
+
+- url split into many `<span>`s gets one box, url wrapped to many lines gets one box per line
+- part of the url scrolled out of an `overflow: hidden | auto | scroll` ancestor is not highlighted
+- the box doesn't follow the text: it disappears together with the popup (scroll, resize, click outside ...)
+
 ## Styling
 
 ```css
@@ -127,7 +142,18 @@ link-popup::part(copy) {
 }
 link-popup::part(open) {
 }
+/* box around the url, one element per line of the url */
+link-popup::part(highlight) {
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px #1a73e8;
+}
+/* or switch it off */
+link-popup::part(highlight) {
+  display: none;
+}
 ```
+
+A `<link-popup>` living inside of a shadow root is styled by the css of that shadow root.
 
 ## Inside other web components
 

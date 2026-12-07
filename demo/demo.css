@@ -97,6 +97,15 @@ table {
   }
 }
 
+/* tabs (demo/vanilla-tabs.css): spacing inside the panels only, colors stay the defaults of the library */
+[data-vanilla-tabs] > [data-tabs] > div {
+  padding: 4px 20px 20px;
+
+  > h2:first-child {
+    margin-top: 16px;
+  }
+}
+
 /* playground: controls on the left, things to click on the right */
 .playground {
   display: grid;
@@ -120,17 +129,71 @@ table {
 
 .sample {
   border: 1px solid var(--line);
+  border-left-width: 5px;
   border-radius: 8px;
   padding: 10px 14px;
   background: #fff;
+  transition:
+    opacity 0.2s,
+    border-color 0.2s,
+    background-color 0.2s;
 
   .label {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     font-size: 12px;
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.04em;
     margin-bottom: 4px;
+  }
+
+  /* badge added by demo/demo.js: what happens in this block for the mode chosen on the left */
+  .state {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 500;
+    padding: 1px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+
+  &[data-state="on"] {
+    border-color: #34a853;
+    .state {
+      background: #e6f4ea;
+      color: #137333;
+    }
+    .state::before {
+      content: "● ";
+    }
+  }
+
+  &[data-state="partial"] {
+    border-color: #f9ab00;
+    .state {
+      background: #fef7e0;
+      color: #b06000;
+    }
+    .state::before {
+      content: "◐ ";
+    }
+  }
+
+  &[data-state="off"] {
+    border-color: var(--line);
+    background: var(--soft);
+    opacity: 0.6;
+    .state {
+      background: #e8eaed;
+      color: #5f6368;
+    }
+    .state::before {
+      content: "○ ";
+    }
   }
 
   pre {
@@ -139,6 +202,16 @@ table {
     word-break: break-all;
   }
 
+  ace-editor {
+    margin: 0;
+  }
+}
+
+/* code of the filter chosen on the left, on top of the samples (demo/demo.js fills it) */
+.active-filter {
+  h3 {
+    margin: 0 0 6px;
+  }
   ace-editor {
     margin: 0;
   }
@@ -158,24 +231,18 @@ table {
   }
 }
 
-.log {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 13px;
-  background: var(--soft);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 10px 14px;
-  min-height: 3.2em;
-  white-space: pre-wrap;
-  word-break: break-all;
+/* content of the toast with the "link-popup:show" event (demo/demo.js, demo/toast.js) */
+.event-toast-title {
+  font-weight: 600;
+  margin-bottom: 4px;
 }
 
-/* "Custom look" checkbox: styling of the popup from outside, through ::part() */
-html.custom-look link-popup::part(popup) {
-  background-color: var(--accent);
-  border-radius: 18px;
-  padding: 8px 14px;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
+.event-toast {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 
 footer {

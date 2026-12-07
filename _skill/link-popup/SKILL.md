@@ -107,7 +107,12 @@ someElement.addEventListener("link-popup:show", (e) => e.preventDefault()); // n
 link-popup::part(popup) { background-color: #333; }
 link-popup::part(copy) {}
 link-popup::part(open) {}
+link-popup::part(highlight) { box-shadow: 0 0 0 2px #1a73e8; } /* box around the url, `display: none` = off */
 ```
+
+While the popup is visible the url is highlighted with a box (`box-shadow`). It is an element of `<link-popup>`
+drawn over the url (top layer, `pointer-events: none`), the page is not modified. One box per line of a wrapped url.
+`popup.show(url, rect, pointerX?, eventType?, highlight?)`: `highlight` = boxes to mark, default `[rect]`, `[]` = none.
 
 ## Shadow DOM
 

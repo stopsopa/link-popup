@@ -10,6 +10,8 @@
       content="<link-popup> web component: Copy | Open link popup for every http(s) url on the page, also in plain text, <pre>, ACE editor and shadow DOM."
     />
     <link rel="stylesheet" href="demo/gcp-css.css" />
+    <link rel="stylesheet" href="demo/vanilla-tabs.css" />
+    <link rel="stylesheet" href="demo/toast.css" />
     <link rel="stylesheet" href="demo/demo.css" />
 
     <!-- <ace-editor> web component for the code snippets: https://github.com/stopsopa/ace-editor-webcomponent -->
@@ -37,313 +39,346 @@
         <nav class="gcp-css">
           <a class="gcp-css" href="https://github.com/stopsopa/link-popup/blob/main/_skill/link-popup/SKILL.md" target="_blank">SKILL.md</a>
           <a class="gcp-css secondary" href="https://github.com/stopsopa/link-popup/blob/main/_skill/link-popup/link-popup.ts" target="_blank">link-popup.ts</a>
-          <a class="gcp-css secondary" href="#install-skill">Install the skill</a>
+          <a class="gcp-css secondary" href="#install">Install the skill</a>
         </nav>
       </header>
 
-      <h2>Try it</h2>
-      <p>None of the urls below is a link. Click them. On a phone, tap them.</p>
+      <div data-vanilla-tabs>
+        <div data-buttons>
+          <button type="button" class="active">Try it</button>
+          <button type="button">Native ESM</button>
+          <button type="button">filter &amp; API</button>
+          <button type="button">Bundlers</button>
+          <button type="button">Install the skill</button>
+        </div>
+        <div data-tabs>
+          <div id="tab-try">
+            <p>
+              None of the urls below is a link. Click them. On a phone, tap them. The url the popup belongs to is marked
+              with a box, without changing anything in the DOM of the page. Every
+              <code>link-popup:show</code> event is shown in a toast in the corner.
+            </p>
 
-      <div class="playground">
-        <form id="controls" class="gcp-css">
-          <h2>When to show the popup</h2>
-          <div class="radio-wrapper">
-            <input type="radio" id="mode-default" name="mode" value="default" checked />
-            <label for="mode-default">Default (no filter)</label>
-            <div class="helper-text">Click on plain text urls. Real links just navigate.</div>
+            <div class="playground">
+              <form id="controls" class="gcp-css">
+                <h2>When to show the popup</h2>
+                <div class="radio-wrapper">
+                  <input type="radio" id="mode-default" name="mode" value="default" checked />
+                  <label for="mode-default">Default (no filter)</label>
+                  <div class="helper-text">Click on plain text urls. Real links just navigate.</div>
 
-            <input type="radio" id="mode-anchors" name="mode" value="anchors" />
-            <label for="mode-anchors">Real links too</label>
-            <div class="helper-text">Popup instead of navigation for &lt;a href&gt;.</div>
+                  <input type="radio" id="mode-anchors" name="mode" value="anchors" />
+                  <label for="mode-anchors">Real links too</label>
+                  <div class="helper-text">Popup instead of navigation for &lt;a href&gt;.</div>
 
-            <input type="radio" id="mode-hover" name="mode" value="hover" />
-            <label for="mode-hover">Hover and click</label>
-            <div class="helper-text">Mouse rests over a plain text url.</div>
+                  <input type="radio" id="mode-hover" name="mode" value="hover" />
+                  <label for="mode-hover">Hover and click</label>
+                  <div class="helper-text">Mouse rests over a plain text url.</div>
 
-            <input type="radio" id="mode-localhost" name="mode" value="localhost" />
-            <label for="mode-localhost">Skip localhost</label>
-            <div class="helper-text">Custom rule based on the url.</div>
-          </div>
+                  <input type="radio" id="mode-localhost" name="mode" value="localhost" />
+                  <label for="mode-localhost">Skip localhost</label>
+                  <div class="helper-text">Custom rule based on the url.</div>
+                </div>
 
-          <h2>Options</h2>
-          <div class="checkbox-wrapper">
-            <input type="checkbox" id="blank" name="blank" value="1" />
-            <label for="blank">"Open link" opens a new tab</label>
-            <div class="helper-text">&lt;link-popup target="_blank"&gt;</div>
-          </div>
-          <div class="checkbox-wrapper">
-            <input type="checkbox" id="look" name="look" value="1" />
-            <label for="look">Custom look</label>
-            <div class="helper-text">link-popup::part(popup) { ... }</div>
-          </div>
-        </form>
+                <h2>Options</h2>
+                <div class="checkbox-wrapper">
+                  <input type="checkbox" id="blank" name="blank" value="1" />
+                  <label for="blank">"Open link" opens a new tab</label>
+                  <div class="helper-text">&lt;link-popup target="_blank"&gt;</div>
+                </div>
+                <div class="checkbox-wrapper">
+                  <input type="checkbox" id="look" name="look" value="1" />
+                  <label for="look">Custom look of the popup</label>
+                  <div class="helper-text">Styled from outside with ::part(popup), the css is shown on the right.</div>
+                </div>
+                <div class="checkbox-wrapper">
+                  <input type="checkbox" id="highlight" name="highlight" value="1" />
+                  <label for="highlight">Custom highlight of the url</label>
+                  <div class="helper-text">The box around the url, styled with ::part(highlight). The css is shown on the right.</div>
+                </div>
+              </form>
 
-        <div class="samples">
-          <div class="sample">
-            <span class="label">paragraph</span>
-            Docs are at https://developer.mozilla.org/en-US/docs/Web/API/Popover_API. Trailing dot is not part of the url,
-            neither is the bracket here (see https://en.wikipedia.org/wiki/URL). Local one: http://localhost:7712/index.html
-          </div>
+              <div class="samples">
+                <div class="active-filter">
+                  <h3>Active filter</h3>
+                  <ace-editor id="active-filter" lang="javascript" readonly></ace-editor>
+                </div>
 
-          <div class="sample">
-            <span class="label">&lt;pre&gt;</span>
-            <pre>
+                <div class="active-filter" id="custom-look" hidden>
+                  <h3>Custom look</h3>
+                  <ace-editor id="custom-look-css" lang="css" readonly></ace-editor>
+                </div>
+
+                <div class="sample" data-kind="text-localhost">
+                  <span class="label">paragraph</span>
+                  Docs are at https://developer.mozilla.org/en-US/docs/Web/API/Popover_API. Trailing dot is not part of the url,
+                  neither is the bracket here (see https://en.wikipedia.org/wiki/URL). Local one: http://localhost:7712/index.html
+                </div>
+
+                <div class="sample" data-kind="text">
+                  <span class="label">&lt;pre&gt;</span>
+                  <pre>
 API_URL=https://api.example.com/v1/users?page=2&amp;limit=50
 DOCS=https://github.com/stopsopa/link-popup#readme</pre>
-          </div>
+                </div>
 
-          <div class="sample">
-            <span class="label">url split into many &lt;span&gt;s (syntax highlighter)</span>
-            <span class="hl"
-              ><span class="k">fetch</span>(<span class="s">"<span class="p">https</span>://<span class="p">example.com</span
-              >/api/<span class="p">items</span>?q=<span class="p">42</span>"</span
-              >)</span
-            >
-          </div>
+                <div class="sample" data-kind="text">
+                  <span class="label">url split into many &lt;span&gt;s (syntax highlighter)</span>
+                  <span class="hl"
+                    ><span class="k">fetch</span>(<span class="s">"<span class="p">https</span>://<span class="p">example.com</span
+                    >/api/<span class="p">items</span>?q=<span class="p">42</span>"</span
+                    >)</span
+                  >
+                </div>
 
-          <div class="sample">
-            <span class="label">real &lt;a href&gt;</span>
-            <a href="https://github.com/stopsopa/link-popup" target="_blank">github.com/stopsopa/link-popup</a> (navigates
-            in default mode, choose "Real links too" to get the popup)
-          </div>
+                <div class="sample" data-kind="anchor">
+                  <span class="label">real &lt;a href&gt;</span>
+                  <a href="https://github.com/stopsopa/link-popup" target="_blank">github.com/stopsopa/link-popup</a> (navigates
+                  in default mode, choose "Real links too" to get the popup)
+                </div>
 
-          <div class="sample">
-            <span class="label">ACE editor (editable, long url wraps)</span>
-            <ace-editor lang="javascript">
+                <div class="sample" data-kind="text">
+                  <span class="label">ACE editor (editable, long url wraps)</span>
+                  <ace-editor lang="javascript">
+                    <script type="ace">
+                      // urls in code are found too, also when a long line wraps
+                      const endpoint = "https://api.example.com/v2/organizations/acme/projects/link-popup/releases/latest/assets?download=true&format=zip";
+                      fetch("https://example.com/health");
+                    </script>
+                  </ace-editor>
+                </div>
+
+                <div class="sample" data-kind="text">
+                  <span class="label">open shadow root</span>
+                  <open-card></open-card>
+                </div>
+
+                <div class="sample" data-kind="own">
+                  <span class="label">closed shadow root</span>
+                  <closed-card></closed-card>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="tab-esm">
+            <h2>Use it in your page: native ES modules</h2>
+            <p>
+              Copy <code>link-popup.js</code> from
+              <a href="https://github.com/stopsopa/link-popup/tree/main/_skill/link-popup" target="_blank">_skill/link-popup/</a>
+              to your project and load it. That is all: importing the module defines <code>&lt;link-popup&gt;</code> and appends
+              one instance at the end of <code>&lt;body&gt;</code>.
+            </p>
+            <ace-editor lang="html" readonly>
               <script type="ace">
-                // urls in code are found too, also when a long line wraps
-                const endpoint = "https://api.example.com/v2/organizations/acme/projects/link-popup/releases/latest/assets?download=true&format=zip";
-                fetch("https://example.com/health");
+                <script type="module" src="/js/link-popup.js">&lt;/script>
+              </script>
+            </ace-editor>
+            <p>Just to try it, without copying anything: load it straight from this site.</p>
+            <ace-editor lang="html" readonly>
+              <script type="ace">
+                <script type="module" src="https://stopsopa.github.io/link-popup/_skill/link-popup/link-popup.js">&lt;/script>
               </script>
             </ace-editor>
           </div>
+          <div id="tab-filter">
+            <h2>Decide when to show it: <code>filter</code></h2>
+            <p>
+              <code>linkPopup()</code> returns the instance of the document (creates it when missing), so it can be called at any
+              moment. Assign a function to its <code>filter</code>: return <code>true</code> to show the popup,
+              <code>false</code> not to.
+            </p>
+            <ace-editor lang="javascript" readonly>
+              <script type="ace">
+                import linkPopup from "/js/link-popup.js";
 
-          <div class="sample">
-            <span class="label">open shadow root</span>
-            <open-card></open-card>
+                /**
+                 * Called for every url found under the pointer, before the popup is shown.
+                 * Without a filter (null): popup on click for plain text urls only,
+                 * real <a href> links navigate as usual, nothing on hover.
+                 * With a filter: it is called for all of them, also on hover - check eventType.
+                 *
+                 * @param {import("/js/link-popup.js").LinkPopupContext} context
+                 * @param {"click" | "hover"} context.eventType  what triggered the search
+                 * @param {string} context.url                    url under the pointer (or href of the <a>)
+                 * @param {Element} context.element               deepest clicked element (also in open shadow roots)
+                 * @param {HTMLAnchorElement | null} context.anchor  real <a href="http..."> or null for plain text
+                 * @param {MouseEvent} context.event              click, or pointermove for "hover"
+                 * @param {{ left: number, top: number, right: number, bottom: number }} context.rect  box of the url (viewport)
+                 * @returns {boolean} true - show the popup, false - don't
+                 */
+                linkPopup().filter = ({ eventType, url, element, anchor, event, rect }) => {
+                  if (eventType === "hover") {
+                    return false; // nothing on hover
+                  }
+
+                  if (element.closest(".no-link-popup")) {
+                    return false; // switched off for a part of the page
+                  }
+
+                  if (anchor) {
+                    event.preventDefault(); // popup instead of navigation of a real <a>
+                    return true;
+                  }
+
+                  return !url.includes("localhost");
+                };
+              </script>
+            </ace-editor>
+
+            <table>
+              <thead>
+                <tr>
+                  <th>field</th>
+                  <th>value</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>eventType</code></td>
+                  <td><code>"click"</code>, or <code>"hover"</code> when the mouse rests 150ms over a url</td>
+                </tr>
+                <tr>
+                  <td><code>url</code></td>
+                  <td>url found under the pointer (or <code>href</code> of the clicked <code>&lt;a&gt;</code>)</td>
+                </tr>
+                <tr>
+                  <td><code>element</code></td>
+                  <td>deepest clicked element, also inside open shadow roots</td>
+                </tr>
+                <tr>
+                  <td><code>anchor</code></td>
+                  <td>clicked real <code>&lt;a href="http..."&gt;</code>, <code>null</code> when the url was found in text</td>
+                </tr>
+                <tr>
+                  <td><code>event</code></td>
+                  <td>original <code>click</code> (or <code>pointermove</code> for hover)</td>
+                </tr>
+                <tr>
+                  <td><code>rect</code></td>
+                  <td>box of the url, viewport coordinates</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3>Event: switch it off for one component</h3>
+            <p>
+              After <code>filter</code> allowed it, a cancelable <code>link-popup:show</code> event (bubbles, composed, the same
+              <code>detail</code> as the argument of <code>filter</code>) is dispatched on the clicked element.
+            </p>
+            <ace-editor lang="javascript" readonly>
+              <script type="ace">
+                myElement.addEventListener("link-popup:show", (e) => {
+                  if (e.detail.url.includes("localhost")) {
+                    e.preventDefault(); // don't show
+                  }
+                });
+              </script>
+            </ace-editor>
+
+            <h3>Other options</h3>
+            <ace-editor lang="javascript" readonly>
+              <script type="ace">
+                const popup = linkPopup();
+
+                popup.pattern = /https?:\/\/[^\s"'<>`]+/g; // regex used to find urls (default)
+                popup.joinSelector = ".ace_line_group"; // one logical line of ACE in wrap mode (default), "" = off
+                popup.setAttribute("target", "_blank"); // "Open link" opens a new tab
+
+                popup.show("https://example.com", element.getBoundingClientRect()); // show manually
+                popup.hide();
+              </script>
+            </ace-editor>
+
+            <h3>Styling</h3>
+            <ace-editor lang="css" readonly>
+              <script type="ace">
+                link-popup::part(popup) {
+                  background-color: #1a73e8;
+                  border-radius: 18px;
+                }
+                link-popup::part(copy) {
+                }
+                link-popup::part(open) {
+                }
+                /* box around the url the popup belongs to, "display: none" switches it off */
+                link-popup::part(highlight) {
+                  border-radius: 6px;
+                  box-shadow: 0 0 0 2px #1a73e8;
+                }
+              </script>
+            </ace-editor>
+
+            <h3>Inside a closed shadow root</h3>
+            <p>
+              Open shadow roots need nothing. A closed one is invisible to the instance of the document: put a
+              <code>&lt;link-popup&gt;</code> inside it. It watches the root it lives in, and can have its own
+              <code>filter</code>.
+            </p>
+            <ace-editor lang="javascript" readonly>
+              <script type="ace">
+                import "/js/link-popup.js";
+
+                class MyEditor extends HTMLElement {
+                  constructor() {
+                    super();
+                    const shadow = this.attachShadow({ mode: "closed" });
+                    shadow.innerHTML = `<div class="editor"></div><link-popup></link-popup>`;
+
+                    // optional - own rules only for this component
+                    shadow.querySelector("link-popup").filter = ({ url }) => !url.includes("localhost");
+                  }
+                }
+              </script>
+            </ace-editor>
           </div>
+          <div id="tab-bundlers">
+            <h2>Use it with a bundler (Vite, webpack, esbuild ...)</h2>
+            <p>
+              Copy <code>link-popup.ts</code> into your sources (TypeScript project), or <code>link-popup.js</code> together with
+              <code>link-popup.d.ts</code> (JavaScript, types still work). Import it once, from the entry of the app.
+            </p>
+            <ace-editor lang="typescript" readonly>
+              <script type="ace">
+                // src/main.ts
+                import linkPopup, { type LinkPopupFilter } from "./lib/link-popup/link-popup";
 
-          <div class="sample">
-            <span class="label">closed shadow root</span>
-            <closed-card></closed-card>
+                const filter: LinkPopupFilter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
+
+                linkPopup().filter = filter;
+              </script>
+            </ace-editor>
+            <p>
+              The module touches <code>document</code> when it is imported. With server side rendering (Next.js, Remix ...)
+              import it only in the browser:
+            </p>
+            <ace-editor lang="typescript" readonly>
+              <script type="ace">
+                useEffect(() => {
+                  import("./lib/link-popup/link-popup").then(({ linkPopup }) => {
+                    linkPopup().filter = ({ eventType }) => eventType === "click";
+                  });
+                }, []);
+              </script>
+            </ace-editor>
           </div>
+          <div id="tab-install">
+            <h2>Install the agent skill</h2>
+            <p>
+              The skill teaches your coding agent (Claude Code, Codex, Cursor ...) to add <code>&lt;link-popup&gt;</code> to
+              your project. It carries <code>link-popup.ts</code>, <code>.js</code> and <code>.d.ts</code> with it.
+            </p>
+            <ace-editor lang="sh" readonly>
+              <script type="ace">
+                # in your project (asks for which agents)
+                npx skills add stopsopa/link-popup
 
-          <div>
-            <h3>Active filter</h3>
-            <ace-editor id="active-filter" lang="javascript" readonly></ace-editor>
-            <h3>Last <code>link-popup:show</code> event</h3>
-            <div id="log" class="log">click a url above</div>
+                # globally (all your projects), for Claude Code, no questions
+                npx skills add stopsopa/link-popup -a claude-code universal -y
+              </script>
+            </ace-editor>
           </div>
         </div>
       </div>
-
-      <h2>Use it in your page: native ES modules</h2>
-      <p>
-        Copy <code>link-popup.js</code> from
-        <a href="https://github.com/stopsopa/link-popup/tree/main/_skill/link-popup" target="_blank">_skill/link-popup/</a>
-        to your project and load it. That is all: importing the module defines <code>&lt;link-popup&gt;</code> and appends
-        one instance at the end of <code>&lt;body&gt;</code>.
-      </p>
-      <ace-editor lang="html" readonly>
-        <script type="ace">
-          <script type="module" src="/js/link-popup.js">&lt;/script>
-        </script>
-      </ace-editor>
-      <p>Just to try it, without copying anything: load it straight from this site.</p>
-      <ace-editor lang="html" readonly>
-        <script type="ace">
-          <script type="module" src="https://stopsopa.github.io/link-popup/_skill/link-popup/link-popup.js">&lt;/script>
-        </script>
-      </ace-editor>
-
-      <h2>Decide when to show it: <code>filter</code></h2>
-      <p>
-        <code>linkPopup()</code> returns the instance of the document (creates it when missing), so it can be called at any
-        moment. Assign a function to its <code>filter</code>: return <code>true</code> to show the popup,
-        <code>false</code> not to.
-      </p>
-      <ace-editor lang="javascript" readonly>
-        <script type="ace">
-          import linkPopup from "/js/link-popup.js";
-
-          /**
-           * Called for every url found under the pointer, before the popup is shown.
-           * Without a filter (null): popup on click for plain text urls only,
-           * real <a href> links navigate as usual, nothing on hover.
-           * With a filter: it is called for all of them, also on hover - check eventType.
-           *
-           * @param {import("/js/link-popup.js").LinkPopupContext} context
-           * @param {"click" | "hover"} context.eventType  what triggered the search
-           * @param {string} context.url                    url under the pointer (or href of the <a>)
-           * @param {Element} context.element               deepest clicked element (also in open shadow roots)
-           * @param {HTMLAnchorElement | null} context.anchor  real <a href="http..."> or null for plain text
-           * @param {MouseEvent} context.event              click, or pointermove for "hover"
-           * @param {{ left: number, top: number, right: number, bottom: number }} context.rect  box of the url (viewport)
-           * @returns {boolean} true - show the popup, false - don't
-           */
-          linkPopup().filter = ({ eventType, url, element, anchor, event, rect }) => {
-            if (eventType === "hover") {
-              return false; // nothing on hover
-            }
-
-            if (element.closest(".no-link-popup")) {
-              return false; // switched off for a part of the page
-            }
-
-            if (anchor) {
-              event.preventDefault(); // popup instead of navigation of a real <a>
-              return true;
-            }
-
-            return !url.includes("localhost");
-          };
-        </script>
-      </ace-editor>
-
-      <table>
-        <thead>
-          <tr>
-            <th>field</th>
-            <th>value</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>eventType</code></td>
-            <td><code>"click"</code>, or <code>"hover"</code> when the mouse rests 150ms over a url</td>
-          </tr>
-          <tr>
-            <td><code>url</code></td>
-            <td>url found under the pointer (or <code>href</code> of the clicked <code>&lt;a&gt;</code>)</td>
-          </tr>
-          <tr>
-            <td><code>element</code></td>
-            <td>deepest clicked element, also inside open shadow roots</td>
-          </tr>
-          <tr>
-            <td><code>anchor</code></td>
-            <td>clicked real <code>&lt;a href="http..."&gt;</code>, <code>null</code> when the url was found in text</td>
-          </tr>
-          <tr>
-            <td><code>event</code></td>
-            <td>original <code>click</code> (or <code>pointermove</code> for hover)</td>
-          </tr>
-          <tr>
-            <td><code>rect</code></td>
-            <td>box of the url, viewport coordinates</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <h3>Event: switch it off for one component</h3>
-      <p>
-        After <code>filter</code> allowed it, a cancelable <code>link-popup:show</code> event (bubbles, composed, the same
-        <code>detail</code> as the argument of <code>filter</code>) is dispatched on the clicked element.
-      </p>
-      <ace-editor lang="javascript" readonly>
-        <script type="ace">
-          myElement.addEventListener("link-popup:show", (e) => {
-            if (e.detail.url.includes("localhost")) {
-              e.preventDefault(); // don't show
-            }
-          });
-        </script>
-      </ace-editor>
-
-      <h3>Other options</h3>
-      <ace-editor lang="javascript" readonly>
-        <script type="ace">
-          const popup = linkPopup();
-
-          popup.pattern = /https?:\/\/[^\s"'<>`]+/g; // regex used to find urls (default)
-          popup.joinSelector = ".ace_line_group"; // one logical line of ACE in wrap mode (default), "" = off
-          popup.setAttribute("target", "_blank"); // "Open link" opens a new tab
-
-          popup.show("https://example.com", element.getBoundingClientRect()); // show manually
-          popup.hide();
-        </script>
-      </ace-editor>
-
-      <h3>Styling</h3>
-      <ace-editor lang="css" readonly>
-        <script type="ace">
-          link-popup::part(popup) {
-            background-color: #1a73e8;
-            border-radius: 18px;
-          }
-          link-popup::part(copy) {
-          }
-          link-popup::part(open) {
-          }
-        </script>
-      </ace-editor>
-
-      <h3>Inside a closed shadow root</h3>
-      <p>
-        Open shadow roots need nothing. A closed one is invisible to the instance of the document: put a
-        <code>&lt;link-popup&gt;</code> inside it. It watches the root it lives in, and can have its own
-        <code>filter</code>.
-      </p>
-      <ace-editor lang="javascript" readonly>
-        <script type="ace">
-          import "/js/link-popup.js";
-
-          class MyEditor extends HTMLElement {
-            constructor() {
-              super();
-              const shadow = this.attachShadow({ mode: "closed" });
-              shadow.innerHTML = `<div class="editor"></div><link-popup></link-popup>`;
-
-              // optional - own rules only for this component
-              shadow.querySelector("link-popup").filter = ({ url }) => !url.includes("localhost");
-            }
-          }
-        </script>
-      </ace-editor>
-
-      <h2>Use it with a bundler (Vite, webpack, esbuild ...)</h2>
-      <p>
-        Copy <code>link-popup.ts</code> into your sources (TypeScript project), or <code>link-popup.js</code> together with
-        <code>link-popup.d.ts</code> (JavaScript, types still work). Import it once, from the entry of the app.
-      </p>
-      <ace-editor lang="typescript" readonly>
-        <script type="ace">
-          // src/main.ts
-          import linkPopup, { type LinkPopupFilter } from "./lib/link-popup/link-popup";
-
-          const filter: LinkPopupFilter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
-
-          linkPopup().filter = filter;
-        </script>
-      </ace-editor>
-      <p>
-        The module touches <code>document</code> when it is imported. With server side rendering (Next.js, Remix ...)
-        import it only in the browser:
-      </p>
-      <ace-editor lang="typescript" readonly>
-        <script type="ace">
-          useEffect(() => {
-            import("./lib/link-popup/link-popup").then(({ linkPopup }) => {
-              linkPopup().filter = ({ eventType }) => eventType === "click";
-            });
-          }, []);
-        </script>
-      </ace-editor>
-
-      <h2 id="install-skill">Install the agent skill</h2>
-      <p>
-        The skill teaches your coding agent (Claude Code, Codex, Cursor ...) to add <code>&lt;link-popup&gt;</code> to
-        your project. It carries <code>link-popup.ts</code>, <code>.js</code> and <code>.d.ts</code> with it.
-      </p>
-      <ace-editor lang="sh" readonly>
-        <script type="ace">
-          # in your project (asks for which agents)
-          npx skills add stopsopa/link-popup
-
-          # globally (all your projects), for Claude Code, no questions
-          npx skills add stopsopa/link-popup --skill link-popup --global --agent claude-code --yes
-        </script>
-      </ace-editor>
 
       <footer>
         <a href="https://github.com/stopsopa/link-popup" target="_blank">github.com/stopsopa/link-popup</a> · GPL-2.0-only
