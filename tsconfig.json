@@ -1,0 +1,21 @@
+{
+  // typecheck only (xx type), nothing is emitted.
+  // node code (server.ts) runs straight from .ts thanks to native type stripping of node,
+  // so only syntax which can be erased is allowed (erasableSyntaxOnly).
+  // The skill (_skill/link-popup/link-popup.ts) is transpiled by tsconfig.skill.json
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": ["server.ts"]
+}

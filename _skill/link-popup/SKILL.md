@@ -1,0 +1,124 @@
+---
+name: link-popup
+description: Add the <link-popup> web component to a web page or app - clicking (or hovering) any http(s) url, also in plain text, <pre>, ACE editor or shadow DOM, shows a "Copy | Open link" popup above it. One dependency-free ES module (link-popup.ts / .js / .d.ts shipped with this skill), works with native ESM in the browser and with bundlers (Vite, webpack, esbuild), any framework. Use when urls on a page are not clickable or hard to copy (mobile), or the user mentions link-popup.
+license: GPL-2.0-only
+metadata:
+  author: stopsopa
+  version: "1.0.0"
+  website: https://github.com/stopsopa/link-popup
+  created: "2026-12-07 22:26:56"
+---
+
+# link-popup
+
+`<link-popup>`: click on any `http(s)://` url on the page (plain text, `<pre>`, ACE editor, content of web components)
+shows a small native popover above it with **Copy** and **Open link**. One file, no dependencies, own css in a
+shadow root. It never modifies the page: it only listens (capture phase) on the root it lives in.
+
+Live demo: https://stopsopa.github.io/link-popup/
+
+## Files of this skill
+
+| file              | what                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `link-popup.ts`   | source (TypeScript, source of truth, full docs in its top comment)    |
+| `link-popup.js`   | the same, transpiled ES module: what the browser loads                |
+| `link-popup.d.ts` | types for `link-popup.js`                                             |
+
+**Copy** the files into the project (never import them from the skill directory). Which ones:
+
+- plain html / no build step: `link-popup.js` (optionally `.d.ts` for editor hints)
+- TypeScript project with a bundler: `link-popup.ts`
+- JavaScript project with a bundler: `link-popup.js` + `link-popup.d.ts`
+
+Do not edit the copied file; configure it from outside (below).
+
+## Browser, native ESM
+
+```html
+<script type="module" src="/js/link-popup.js"></script>
+```
+
+That is all: importing the module defines `<link-popup>` and appends one instance at the end of `<body>`.
+Configure it from any module:
+
+```js
+import linkPopup from "/js/link-popup.js";
+
+linkPopup().filter = ({ eventType, url, element, anchor, event, rect }) => {
+  if (eventType === "hover") return false; // a defined filter is called on hover too
+  if (anchor) {
+    event.preventDefault(); // real <a href>: show popup instead of navigating
+    return true;
+  }
+  return !url.includes("localhost"); // true = show, false = don't
+};
+```
+
+## Bundlers (Vite, webpack, esbuild, Rollup ...)
+
+Put the copy in the sources (e.g. `src/lib/link-popup/`) and import it **once**, in the entry file of the app:
+
+```ts
+// src/main.ts
+import linkPopup, { type LinkPopupFilter } from "./lib/link-popup/link-popup";
+
+const filter: LinkPopupFilter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
+linkPopup().filter = filter;
+```
+
+- Importing has side effects (defines the element, touches `document`). Keep the import, don't let it be
+  tree-shaken: `import "./lib/link-popup/link-popup";` if nothing from it is used.
+- SSR (Next.js, Remix, Nuxt ...): import only in the browser, e.g. `useEffect(() => { import("./lib/link-popup/link-popup"); }, [])`.
+- React/Vue/...: no wrapper needed, it is framework agnostic.
+
+## API
+
+`linkPopup()` returns the instance of the document (creates it when missing), safe to call at any time.
+
+`filter(context) => boolean`, `context`:
+
+| field       | value                                                                 |
+| ----------- | --------------------------------------------------------------------- |
+| `eventType` | `"click"`, or `"hover"` (mouse rests 150ms over the url)              |
+| `url`       | url under the pointer, or `href` of the clicked `<a>`                 |
+| `element`   | deepest clicked element (also inside open shadow roots)               |
+| `anchor`    | clicked real `<a href="http...">`, `null` when the url is plain text  |
+| `event`     | original `click` (`pointermove` for hover)                            |
+| `rect`      | box of the url, viewport coordinates                                  |
+
+- No filter (`null`, default): popup on click for plain text urls only, real `<a>` navigate, nothing on hover.
+- Filter defined: called for all of them, **including hover**, always check `eventType`.
+- Popup shown on hover hides itself when the mouse leaves the url and the popup.
+
+```js
+const popup = linkPopup();
+popup.pattern = /https?:\/\/[^\s"'<>`]+/g; // regex for urls (default)
+popup.joinSelector = ".ace_line_group"; // ACE wrap mode: visual lines = one line (default), "" = off
+popup.setAttribute("target", "_blank"); // "Open link" opens a new tab (or <link-popup target="_blank"> in html)
+popup.show("https://example.com", element.getBoundingClientRect()); // manual (canvas, virtual text ...)
+popup.hide();
+
+// after filter allowed it: cancelable, bubbles, composed, detail = filter's context
+someElement.addEventListener("link-popup:show", (e) => e.preventDefault()); // not here
+```
+
+```css
+link-popup::part(popup) { background-color: #333; }
+link-popup::part(copy) {}
+link-popup::part(open) {}
+```
+
+## Shadow DOM
+
+- Open shadow root: nothing to do.
+- Closed shadow root, or a component which wants its own `filter`: put `<link-popup></link-popup>` inside its
+  shadow root. One instance per root; an inner instance handles clicks of its root, the document one skips them.
+
+## Facts
+
+- Not shown: CMD/CTRL+click, after a drag (text selection), while text is selected.
+- Closes on: click outside, scroll, wheel, touchmove, resize, Escape.
+- Trailing `.,;:!?` and an unpaired closing bracket are cut from the url.
+- Not detected: urls inside `<input>` / `<textarea>`.
+- Uses the native Popover API (top layer); older browsers fall back to `position: fixed` + big `z-index`.

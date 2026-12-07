@@ -1,0 +1,79 @@
+name: pages
+
+# Publishes the demo page to GitHub Pages: https://stopsopa.github.io/link-popup/
+# The repository itself is the site (index.html + demo/ + _skill/link-popup/link-popup.js), no build step
+# besides transpiling the skill.
+#
+# One time setup: repository Settings -> Pages -> Source: "GitHub Actions"
+#
+# Locally: xx transpile, xx type
+# Package manager: pnpm (version from "packageManager" in package.json), never npm
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      # _skill/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts (tsconfig.skill.json)
+      - name: transpile (.js + .d.ts)
+        run: pnpm run transpile
+
+      # the generated files are committed (npx skills add installs straight from the repository):
+      # fail when somebody changed link-popup.ts and did not commit what it generates
+      - name: committed .js and .d.ts of the skill are up to date
+        run: |
+          git status --porcelain -- _skill/
+          if [ -n "$(git status --porcelain -- _skill/)" ]; then
+            git diff -- _skill/
+            echo "::error::run 'xx transpile' and commit _skill/link-popup/link-popup.js and link-popup.d.ts"
+            exit 1
+          fi
+
+      - name: typecheck
+        run: pnpm run type
+
+      # removes node_modules (and other local-only things) - the whole repository goes to the artifact
+      - name: clean before artifact
+        run: /bin/bash .github/clean_before_artifact.sh
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: .
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

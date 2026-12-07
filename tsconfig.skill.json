@@ -1,0 +1,20 @@
+{
+  // xx transpile: _skill/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts RIGHT NEXT to it.
+  // Both generated files are COMMITTED: the skill is installed straight from the repository
+  // (npx skills add stopsopa/link-popup), so it has to be usable without any build step.
+  // Browser code only: DOM types, no node types.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "strict": true,
+    "declaration": true,
+    "removeComments": false,
+    "newLine": "lf",
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "files": ["_skill/link-popup/link-popup.ts"]
+}
