@@ -4,38 +4,18 @@
 import linkPopup from "../_skill/link-popup/link-popup.js";
 import vanillaTabs from "./vanilla-tabs.esm.js";
 import { show as showToast } from "./toast.js";
+import { createQueryParams } from "./queryparams/core/queryParams.js";
+import { createLocationStore } from "./queryparams/core/locationStore.js";
 
-// tabs of the page: the hash of the url names the open tab, so every tab can be linked to and reload keeps it:
-// #try, #esm, #filter, #bundlers, #install = id of the panel without "tab-".
-// The hash never equals an id on purpose: the browser would scroll to that element and hide the header.
+// tabs of the page. Which one is open is kept in the url (?t=...), see "State in the url" at the end of the file
 const tabs = /** @type {HTMLElement} */ (document.querySelector("[data-vanilla-tabs]"));
 
 const panels = Array.from(tabs.querySelectorAll(":scope > [data-tabs] > div"));
 
-const hashOf = (/** @type {Element} */ panel) => `#${panel.id.replace(/^tab-/, "")}`;
-
-/** opens the tab named by the hash (when there is such tab) */
-function openFromHash() {
-  const index = panels.findIndex((panel) => hashOf(panel) === location.hash);
-
-  if (index !== -1) {
-    vanillaTabs.activeByIndex(tabs, index);
-  }
-}
-
-// only changes made by the user: the initial tab leaves the url alone
-document.addEventListener("vanilla-tabs:change", (e) => {
-  if (e.detail.parent === tabs && e.detail.previousIndex !== -1) {
-    history.replaceState(null, "", hashOf(e.detail.tab));
-  }
-});
+// names of the tabs in the url: id of the panel without "tab-" (try, esm, filter, bundlers, install)
+const TAB_NAMES = panels.map((panel) => panel.id.replace(/^tab-/, ""));
 
 vanillaTabs.autoenable();
-
-openFromHash();
-
-// links to tabs elsewhere on the page (e.g. "Install the skill" in the header)
-window.addEventListener("hashchange", openFromHash);
 
 /**
  * Modes of the "When to show the popup" radio group.
@@ -228,11 +208,109 @@ function apply() {
   }
 }
 
-form.addEventListener("change", apply);
-
 form.addEventListener("submit", (e) => e.preventDefault());
 
-apply();
+/*
+ * State in the url: open tab, radio and checkboxes of the playground - reload and a shared link restore them.
+ *   ?t=install&m=hover&b=1&l=1&h=1   (defaults are never written: the plain url is the first tab, no filter ...)
+ * The url is the state: controls only write to it, render() puts it on the page.
+ */
+const store = createLocationStore(
+  createQueryParams(
+    {
+      tab: {
+        default: TAB_NAMES[0],
+        key: "t",
+        // back button of the browser returns to the previous tab
+        history: "push",
+        encode: (value) => value,
+        decode: (value) => (TAB_NAMES.includes(value) ? value : TAB_NAMES[0]),
+      },
+      mode: {
+        default: "default",
+        key: "m",
+        encode: (value) => value,
+        decode: (value) => (Object.hasOwn(MODES, value) ? value : "default"),
+      },
+      blank: {
+        default: false,
+        key: "b",
+        encode: (value) => (value ? "1" : "0"),
+        decode: (value) => value === "1",
+      },
+      look: {
+        default: false,
+        key: "l",
+        encode: (value) => (value ? "1" : "0"),
+        decode: (value) => value === "1",
+      },
+      highlight: {
+        default: false,
+        key: "h",
+        encode: (value) => (value ? "1" : "0"),
+        decode: (value) => value === "1",
+      },
+    },
+    undefined,
+    { onError: console.warn },
+  ),
+);
+
+/** url -> page: controls, popup options, open tab */
+function render() {
+  const params = store.getParams();
+
+  const radio = /** @type {HTMLInputElement | null} */ (form.querySelector(`input[name="mode"][value="${params.mode}"]`));
+
+  if (radio) {
+    radio.checked = true;
+  }
+
+  form.elements.namedItem("blank").checked = params.blank;
+  form.elements.namedItem("look").checked = params.look;
+  form.elements.namedItem("highlight").checked = params.highlight;
+
+  apply();
+
+  const index = TAB_NAMES.indexOf(params.tab);
+
+  if (!panels[index].classList.contains("active")) {
+    vanillaTabs.activeByIndex(tabs, index);
+  }
+}
+
+// controls -> url (one change of the url for the whole form)
+form.addEventListener("change", () => {
+  const data = new FormData(form);
+
+  store.setParams({
+    mode: String(data.get("mode")),
+    blank: data.has("blank"),
+    look: data.has("look"),
+    highlight: data.has("highlight"),
+  });
+});
+
+// tab picked by the user -> url. The initial activation (previousIndex -1) is not a choice of the user
+document.addEventListener("vanilla-tabs:change", (e) => {
+  if (e.detail.parent === tabs && e.detail.previousIndex !== -1) {
+    store.setParam("tab", TAB_NAMES[e.detail.index]);
+  }
+});
+
+// links to a tab elsewhere on the page: <a href="?t=install" data-tab="install">
+document.addEventListener("click", (e) => {
+  const link = /** @type {Element} */ (e.target).closest?.("a[data-tab]");
+
+  if (link instanceof HTMLAnchorElement && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    store.setParam("tab", link.dataset.tab || TAB_NAMES[0]);
+  }
+});
+
+store.subscribe(render); // also browser back / forward
+
+render();
 
 // every popup about to be shown (after filter allowed it) - also from the closed shadow root below
 document.addEventListener("link-popup:show", (e) => {
