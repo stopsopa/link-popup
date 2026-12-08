@@ -330,12 +330,19 @@ document.addEventListener("click", async (e) => {
   hideCopied = setTimeout(() => copied.hidePopover(), 1200);
 });
 
-// "Install globally (-g)" checkbox: adds / removes -g in every "npx skills add ..." of the tab
+// "Install globally (-g)" checkbox: adds / removes -g at the end of every "npx skills add ..." of the tab
 // (the editor, the inputs and what their copy buttons copy)
 const SKILL_CMD = "npx skills add stopsopa/link-popup";
 /** @param {string} text @param {boolean} global */
 const withGlobal = (text, global) =>
-  text.split(SKILL_CMD + " -g").join(SKILL_CMD).split(SKILL_CMD).join(global ? SKILL_CMD + " -g" : SKILL_CMD);
+  text
+    .split("\n")
+    .map((line) => {
+      if (!line.includes(SKILL_CMD)) return line;
+      const bare = line.replace(/ -g\s*$/, "");
+      return global ? bare + " -g" : bare;
+    })
+    .join("\n");
 document.getElementById("skill-global")?.addEventListener("change", (e) => {
   const global = /** @type {HTMLInputElement} */ (e.target).checked;
   const editor = /** @type {any} */ (document.getElementById("skill-install"));
