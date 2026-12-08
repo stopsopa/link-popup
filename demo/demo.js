@@ -1,7 +1,7 @@
 // Playground of the demo page (index.html). Plain ES module, loaded by the browser as it is (no build step).
-// The component is loaded from the skill itself: _skill/link-popup/link-popup.js is generated
-// from _skill/link-popup/link-popup.ts (xx transpile), the source of truth.
-import linkPopup from "../_skill/link-popup/link-popup.js";
+// The component is loaded from the skill itself: skills/link-popup/link-popup.js is generated
+// from skills/link-popup/link-popup.ts (xx transpile), the source of truth.
+import linkPopup from "../skills/link-popup/link-popup.js";
 import vanillaTabs from "./vanilla-tabs.esm.js";
 import { show as showToast } from "./toast.js";
 import { createQueryParams } from "./queryparams/core/queryParams.js";
@@ -25,7 +25,7 @@ vanillaTabs.autoenable();
  *
  * @typedef {[state: "on" | "off" | "partial", badge: string]} SampleState
  * @type {Record<string, {
- *   filter: import("../_skill/link-popup/link-popup.js").LinkPopupFilter | null,
+ *   filter: import("../skills/link-popup/link-popup.js").LinkPopupFilter | null,
  *   code: string,
  *   samples: { text: SampleState, anchor: SampleState, localhost: SampleState },
  * }>}
@@ -356,7 +356,7 @@ class ClosedCard extends HTMLElement {
         p { margin: 0; }
         em { color: #5f6368; font-style: normal; font-size: 13px; }
       </style>
-      <p>Closed shadow root with its own &lt;link-popup&gt;: https://github.com/stopsopa/link-popup/tree/main/_skill/link-popup</p>
+      <p>Closed shadow root with its own &lt;link-popup&gt;: https://github.com/stopsopa/link-popup/tree/main/skills/link-popup</p>
       <em>(it has its own instance, so the mode chosen on the left doesn't apply here)</em>
       <link-popup></link-popup>
     `;

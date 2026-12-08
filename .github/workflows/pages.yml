@@ -1,7 +1,7 @@
 name: pages
 
 # Publishes the demo page to GitHub Pages: https://stopsopa.github.io/link-popup/
-# The repository itself is the site (index.html + demo/ + _skill/link-popup/link-popup.js), no build step
+# The repository itself is the site (index.html + demo/ + skills/link-popup/link-popup.js), no build step
 # besides transpiling the skill.
 #
 # One time setup: repository Settings -> Pages -> Source: "GitHub Actions"
@@ -40,7 +40,7 @@ jobs:
       - name: install
         run: pnpm install --frozen-lockfile
 
-      # _skill/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts (tsconfig.skill.json)
+      # skills/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts (tsconfig.skill.json)
       - name: transpile (.js + .d.ts)
         run: pnpm run transpile
 
@@ -48,10 +48,10 @@ jobs:
       # fail when somebody changed link-popup.ts and did not commit what it generates
       - name: committed .js and .d.ts of the skill are up to date
         run: |
-          git status --porcelain -- _skill/
-          if [ -n "$(git status --porcelain -- _skill/)" ]; then
-            git diff -- _skill/
-            echo "::error::run 'xx transpile' and commit _skill/link-popup/link-popup.js and link-popup.d.ts"
+          git status --porcelain -- skills/
+          if [ -n "$(git status --porcelain -- skills/)" ]; then
+            git diff -- skills/
+            echo "::error::run 'xx transpile' and commit skills/link-popup/link-popup.js and link-popup.d.ts"
             exit 1
           fi
 

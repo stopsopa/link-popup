@@ -83,11 +83,11 @@ cat <<EEE
 
   xx dev         http://localhost:${PORT}/   node --watch server.ts + transpile of the skill in watch mode
   xx server      http://localhost:${PORT}/   node server.ts
-  xx transpile   _skill/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts (committed)
+  xx transpile   skills/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts (committed)
   xx type        typecheck server.ts and the skill
 
-  the skill:     _skill/link-popup/  SKILL.md + link-popup.ts (source of truth) + generated .js .d.ts
-                 the demo page (index.html) loads _skill/link-popup/link-popup.js
+  the skill:     skills/link-popup/  SKILL.md + link-popup.ts (source of truth) + generated .js .d.ts
+                 the demo page (index.html) loads skills/link-popup/link-popup.js
   release:       push to main -> .github/workflows/pages.yml -> GitHub Pages
 
 EEE
@@ -133,12 +133,12 @@ set -e
 export NODE_OPTIONS=""
 cd "${ctx.configDir}"
 
-# _skill/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts next to it, commit both
+# skills/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts next to it, commit both
 ./node_modules/.bin/tsc -p tsconfig.skill.json "\${@}"
 
-ls -la _skill/link-popup/
+ls -la skills/link-popup/
 `,
-      description: `_skill/link-popup/link-popup.ts -> .js + .d.ts next to it (tsconfig.skill.json)  (extra arguments go to tsc, e.g. --watch)`,
+      description: `skills/link-popup/link-popup.ts -> .js + .d.ts next to it (tsconfig.skill.json)  (extra arguments go to tsc, e.g. --watch)`,
     },
     [`type`]: {
       command: `

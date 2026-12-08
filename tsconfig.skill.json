@@ -1,5 +1,5 @@
 {
-  // xx transpile: _skill/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts RIGHT NEXT to it.
+  // xx transpile: skills/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts RIGHT NEXT to it.
   // Both generated files are COMMITTED: the skill is installed straight from the repository
   // (npx skills add stopsopa/link-popup), so it has to be usable without any build step.
   // Browser code only: DOM types, no node types.
@@ -16,5 +16,5 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "files": ["_skill/link-popup/link-popup.ts"]
+  "files": ["skills/link-popup/link-popup.ts"]
 }

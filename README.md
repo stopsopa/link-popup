@@ -10,8 +10,8 @@ shadow DOM, and get a small **Copy | Open link** popup above it. One ES module, 
 ```
 
 It is also an agent skill which teaches your coding agent to add it to your project:
-[\_skill/link-popup/](_skill/link-popup/) ([SKILL.md](_skill/link-popup/SKILL.md),
-[link-popup.ts](_skill/link-popup/link-popup.ts) + generated `.js` and `.d.ts`).
+[\skills/link-popup/](skills/link-popup/) ([SKILL.md](skills/link-popup/SKILL.md),
+[link-popup.ts](skills/link-popup/link-popup.ts) + generated `.js` and `.d.ts`).
 
 # Install the skill
 
@@ -40,11 +40,11 @@ Node 24+ (runs `.ts` directly, native type stripping), pnpm, [xx](https://github
 ```sh
 pnpm install
 xx dev         # http://localhost:7712/  node --watch server.ts + transpile of the skill in watch mode
-xx transpile   # _skill/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts (commit both)
+xx transpile   # skills/link-popup/link-popup.ts -> link-popup.js + link-popup.d.ts (commit both)
 xx type        # typecheck
 ```
 
-`_skill/link-popup/link-popup.ts` is the source of truth, the demo page loads the generated `.js` from there.
+`skills/link-popup/link-popup.ts` is the source of truth, the demo page loads the generated `.js` from there.
 Push to `main` publishes the demo to GitHub Pages ([.github/workflows/pages.yml](.github/workflows/pages.yml)).
 
 License: GPL-2.0-only
