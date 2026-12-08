@@ -385,6 +385,13 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
             </ace-editor>
             <!-- commands in read-only inputs (selected on focus) + copy button, "copied" tooltip: demo/demo.js -->
             <ul class="skill-list">
+              <li class="skill-label">name of the skill (to tell your agent to use it):</li>
+              <li class="skill">
+                <input type="text" readonly value="link-popup" size="10" aria-label="name of the skill" />
+                <button type="button" class="copy" data-copy="link-popup" title="copy" aria-label="copy the name of the skill">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                </button>
+              </li>
               <li class="skill-label">in your project (asks for which agents):</li>
               <li class="skill">
                 <input type="text" readonly value="npx skills add stopsopa/link-popup" size="34" data-skill-cmd aria-label="install command, in your project" />
