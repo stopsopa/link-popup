@@ -308,6 +308,47 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// "Install the agent skill" tab: install command in a read-only input, the whole text selected on focus / click
+document.addEventListener("focusin", (e) => {
+  const input = /** @type {Element} */ (e.target);
+  if (input instanceof HTMLInputElement && input.matches(".skill-list input")) input.select();
+});
+
+// copy button next to the command: "copied" tooltip above the pressed button
+// (one tooltip for all buttons, anchored to the pressed one through showPopover({ source }))
+const copied = /** @type {HTMLElement} */ (document.getElementById("skill-copied"));
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let hideCopied;
+document.addEventListener("click", async (e) => {
+  const button = /** @type {Element} */ (e.target).closest?.(".skill-list button.copy");
+  if (!(button instanceof HTMLButtonElement)) return;
+  await navigator.clipboard.writeText(button.dataset.copy || "");
+  clearTimeout(hideCopied);
+  copied.hidePopover(); // shown at another button: show again, anchored to this one
+  // @ts-ignore - { source } of showPopover(): Chrome 135+, not in every TS DOM lib yet
+  copied.showPopover({ source: button });
+  hideCopied = setTimeout(() => copied.hidePopover(), 1200);
+});
+
+// "Install globally (-g)" checkbox: adds / removes -g in every "npx skills add ..." of the tab
+// (the editor, the inputs and what their copy buttons copy)
+const SKILL_CMD = "npx skills add stopsopa/link-popup";
+/** @param {string} text @param {boolean} global */
+const withGlobal = (text, global) =>
+  text.split(SKILL_CMD + " -g").join(SKILL_CMD).split(SKILL_CMD).join(global ? SKILL_CMD + " -g" : SKILL_CMD);
+document.getElementById("skill-global")?.addEventListener("change", (e) => {
+  const global = /** @type {HTMLInputElement} */ (e.target).checked;
+  const editor = /** @type {any} */ (document.getElementById("skill-install"));
+  if (editor) editor.value = withGlobal(editor.value || "", global);
+  document.querySelectorAll("input[data-skill-cmd]").forEach((node) => {
+    const input = /** @type {HTMLInputElement} */ (node);
+    input.value = withGlobal(input.value, global);
+    input.size = input.value.length;
+    const button = /** @type {HTMLButtonElement | null} */ (input.nextElementSibling);
+    if (button?.dataset.copy) button.dataset.copy = withGlobal(button.dataset.copy, global);
+  });
+});
+
 store.subscribe(render); // also browser back / forward
 
 render();

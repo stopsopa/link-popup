@@ -259,3 +259,87 @@ footer {
     display: none;
   }
 }
+
+/* "Install the agent skill" tab: install commands to copy + link to the skill directory on GitHub */
+.skill-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.skill-list .skill-label {
+  margin: 12px 0 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.skill-list .skill-label:first-child {
+  margin-top: 0;
+}
+.skill-list .skill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.skill-list input {
+  box-sizing: content-box;
+  min-width: 0;
+  max-width: calc(100% - 40px);
+  padding: 4px 8px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background: #f8f9fa;
+  color: #3c4043;
+  font: 13px/20px ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: text;
+}
+.skill-list input:focus {
+  outline: 2px solid #1a73e8;
+  outline-offset: 0;
+  background: #fff;
+}
+.skill-list button.copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: #5f6368;
+  cursor: pointer;
+}
+.skill-list button.copy:hover,
+.skill-list button.copy:focus-visible {
+  border-color: #dadce0;
+  background: #f1f3f4;
+  color: #1a73e8;
+}
+.skill-list .github {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  color: #5f6368;
+  font-size: 14px;
+}
+.skill-list .github a {
+  font: 13px/20px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+/* "copied" tooltip, above the pressed copy button (anchor positioning, the button is the source of showPopover) */
+.skill-copied[popover] {
+  position-anchor: auto; /* the element which opened it. Has to be explicit since Chrome 151 */
+  inset: auto;
+  margin: 0;
+  bottom: calc(anchor(top) + 6px);
+  justify-self: anchor-center;
+  position-try-fallbacks: flip-block;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #3c4043;
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+}

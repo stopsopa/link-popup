@@ -363,11 +363,18 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
           </div>
           <div id="tab-install">
             <h2>Install the agent skill</h2>
+            <div class="gcp-css">
+              <div class="checkbox-wrapper">
+                <input type="checkbox" id="skill-global" />
+                <label for="skill-global">Install globally (-g)</label>
+                <div class="helper-text">Adds -g to every npx skills add command below.</div>
+              </div>
+            </div>
             <p>
               The skill teaches your coding agent (Claude Code, Codex, Cursor ...) to add <code>&lt;link-popup&gt;</code> to
               your project. It carries <code>link-popup.ts</code>, <code>.js</code> and <code>.d.ts</code> with it.
             </p>
-            <ace-editor lang="sh" readonly>
+            <ace-editor id="skill-install" lang="sh" readonly>
               <script type="ace">
                 # in your project (asks for which agents)
                 npx skills add stopsopa/link-popup
@@ -376,6 +383,28 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
                 npx skills add stopsopa/link-popup -a claude-code universal -y
               </script>
             </ace-editor>
+            <!-- commands in read-only inputs (selected on focus) + copy button, "copied" tooltip: demo/demo.js -->
+            <ul class="skill-list">
+              <li class="skill-label">in your project (asks for which agents):</li>
+              <li class="skill">
+                <input type="text" readonly value="npx skills add stopsopa/link-popup" size="34" data-skill-cmd aria-label="install command, in your project" />
+                <button type="button" class="copy" data-copy="npx skills add stopsopa/link-popup" title="copy" aria-label="copy the command">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                </button>
+              </li>
+              <li class="skill-label">globally (all your projects), for Claude Code, no questions:</li>
+              <li class="skill">
+                <input type="text" readonly value="npx skills add stopsopa/link-popup -a claude-code universal -y" size="61" data-skill-cmd aria-label="install command, globally for Claude Code" />
+                <button type="button" class="copy" data-copy="npx skills add stopsopa/link-popup -a claude-code universal -y" title="copy" aria-label="copy the command">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                </button>
+              </li>
+              <li class="github gcp-css">
+                GitHub:
+                <a href="https://github.com/stopsopa/link-popup/tree/main/skills/link-popup" target="_blank" title="skills/link-popup on GitHub">skills/link-popup/</a>
+              </li>
+            </ul>
+            <span id="skill-copied" popover="manual" class="skill-copied" role="status">copied</span>
           </div>
         </div>
       </div>
