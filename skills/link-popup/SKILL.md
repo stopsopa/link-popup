@@ -26,7 +26,7 @@ Live demo: https://stopsopa.github.io/link-popup/
 | `link-popup.js`   | the same, transpiled ES module: what the browser loads                |
 | `link-popup.d.ts` | types for `link-popup.js`                                             |
 
-**Copy** the files into the project (recommended; never import them from the skill directory, the CDN is an option: "Optional: load from the CDN" below). Which ones:
+**Copy** the files into the project (recommended; never import them from the skill directory, loading it from a CDN is an option: "cdn mode" below). Which ones:
 
 - plain html / no build step: `link-popup.js` (optionally `.d.ts` for editor hints)
 - TypeScript project with a bundler: `link-popup.ts`
@@ -59,15 +59,18 @@ linkPopup().filter = (context) => {
 };
 ```
 
-## Optional: load from the CDN
+## cdn mode
 
-**Recommended: copy `link-popup.js` delivered with this skill into the project** (above): no third party at runtime,
-the version stays fixed, works offline. Use the CDN only when the user asks for it or a quick test / prototype has
-no place for files:
+If there is such a need, the library can be loaded straight from the demo page (https://stopsopa.github.io/link-popup/,
+GitHub Pages of the repository). Treat it as a CDN:
 
 ```html
 <script type="module" src="https://stopsopa.github.io/link-popup/skills/link-popup/link-popup.js"></script>
 ```
+
+**Still recommended: copy `link-popup.js` delivered with this skill into the project** (above): no third party at
+runtime, the version stays fixed, works offline. Use cdn mode only when the user asks for it or a quick test /
+prototype has no place for files.
 
 It always serves the latest version of the file. Configure it by importing the same url (same url = same module,
 the element is defined only once):
