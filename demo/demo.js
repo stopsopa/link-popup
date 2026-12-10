@@ -1,7 +1,7 @@
 // Playground of the demo page (index.html). Plain ES module, loaded by the browser as it is (no build step).
 // The component is loaded from the skill itself: skills/link-popup/link-popup.js is generated
 // from skills/link-popup/link-popup.ts (xx transpile), the source of truth.
-import linkPopup from "../skills/link-popup/link-popup.js";
+import linkPopup, { defaultFilter } from "../skills/link-popup/link-popup.js";
 import vanillaTabs from "./vanilla-tabs.esm.js";
 import { show as showToast } from "./toast.js";
 import { createQueryParams } from "./queryparams/core/queryParams.js";
@@ -16,6 +16,14 @@ const panels = Array.from(tabs.querySelectorAll(":scope > [data-tabs] > div"));
 const TAB_NAMES = panels.map((panel) => panel.id.replace(/^tab-/, ""));
 
 vanillaTabs.autoenable();
+
+// The real source of defaultFilter (not a copy which could go stale), shown in the "Default" mode below.
+// Generated link-popup.js is indented with 4 spaces, the snippets on the page with 2
+const DEFAULT_FILTER_SOURCE = defaultFilter
+  .toString()
+  .split("\n")
+  .map((line) => line.replace(/^( {4})+/, (indent) => " ".repeat(indent.length / 2)))
+  .join("\n");
 
 /**
  * Modes of the "When to show the popup" radio group.
@@ -34,14 +42,46 @@ const MODES = {
   default: {
     filter: null,
     code: `// no filter (default):
-// - click on a url in plain text: popup
-// - click on a real <a href>: normal navigation, no popup
-// - hover: nothing
-linkPopup().filter = null;`,
+// - mouse rests 150ms over a url in plain text: popup, it hides itself when the mouse leaves
+// - touch screen (no hover there): popup on tap
+// - real <a href>: left alone, normal navigation, no popup
+// - click with a mouse: nothing
+linkPopup().filter = null;
+
+// This is the function used then. It is built in link-popup.js (exported as defaultFilter),
+// shown here only to read - no need to assign it to .filter
+${DEFAULT_FILTER_SOURCE}`,
+    samples: {
+      text: ["on", "popup on hover (touch screen: on tap)"],
+      anchor: ["off", "navigates, no popup"],
+      localhost: ["on", "popup on hover (touch screen: on tap)"],
+    },
+  },
+  click: {
+    filter: ({ eventType, anchor }) => eventType === "click" && anchor === null,
+    code: `// plain text urls: popup on click instead of hover.
+// It stays until click outside, scroll, Escape ...
+linkPopup().filter = ({ eventType, anchor }) => {
+  return eventType === "click" && anchor === null; // eventType is "click" or "hover"
+};`,
     samples: {
       text: ["on", "popup on click"],
       anchor: ["off", "navigates, no popup"],
       localhost: ["on", "popup on click"],
+    },
+  },
+  hover: {
+    filter: ({ anchor }) => anchor === null,
+    code: `// plain text urls: popup on hover (mouse rests 150ms) and on click.
+// Popup shown on hover hides itself when the mouse leaves the url and the popup,
+// click on the url "pins" it: then it stays until click outside, scroll, Escape ...
+linkPopup().filter = ({ eventType, anchor }) => {
+  return anchor === null; // for both: "click" and "hover"
+};`,
+    samples: {
+      text: ["on", "popup on hover and click"],
+      anchor: ["off", "navigates, no popup"],
+      localhost: ["on", "popup on hover and click"],
     },
   },
   anchors: {
@@ -54,10 +94,12 @@ linkPopup().filter = null;`,
       }
       return true;
     },
-    code: `// popup also for real <a href="http..."> instead of navigation
+    code: `// special case: popup on click also for real <a href="http..."> INSTEAD of navigation.
+// A real link is touched only when the filter returns true for it (context.anchor is that <a>),
+// and it still navigates unless the filter calls event.preventDefault() on its click.
 linkPopup().filter = ({ eventType, anchor, event }) => {
   if (eventType === "hover") {
-    return false; // with a filter defined it is called on hover too
+    return false; // nothing on hover
   }
   if (anchor) {
     event.preventDefault(); // stop navigation of the real <a>
@@ -70,29 +112,18 @@ linkPopup().filter = ({ eventType, anchor, event }) => {
       localhost: ["on", "popup on click"],
     },
   },
-  hover: {
-    filter: ({ anchor }) => anchor === null,
-    code: `// plain text urls: popup on hover (mouse rests 150ms) and on click.
-// Popup shown on hover hides itself when the mouse leaves the url and the popup.
-linkPopup().filter = ({ eventType, anchor }) => {
-  return anchor === null; // eventType is "click" or "hover"
-};`,
-    samples: {
-      text: ["on", "popup on hover and click"],
-      anchor: ["off", "navigates, no popup"],
-      localhost: ["on", "popup on hover and click"],
-    },
-  },
   localhost: {
-    filter: ({ eventType, url, anchor }) => eventType === "click" && anchor === null && !/localhost|127\.0\.0\.1/.test(url),
-    code: `// skip some urls
-linkPopup().filter = ({ eventType, url, anchor }) => {
-  return eventType === "click" && anchor === null && !/localhost|127\\.0\\.0\\.1/.test(url);
+    filter: (context) => defaultFilter(context) && !/localhost|127\.0\.0\.1/.test(context.url),
+    code: `import linkPopup, { defaultFilter } from "/js/link-popup.js";
+
+// the default behaviour, but skip some urls
+linkPopup().filter = (context) => {
+  return defaultFilter(context) && !/localhost|127\\.0\\.0\\.1/.test(context.url);
 };`,
     samples: {
-      text: ["on", "popup on click"],
+      text: ["on", "popup on hover (touch screen: on tap)"],
       anchor: ["off", "navigates, no popup"],
-      localhost: ["partial", "popup on click, except the localhost url"],
+      localhost: ["partial", "popup on hover, except the localhost url"],
     },
   },
 };
@@ -156,7 +187,7 @@ function sampleState(/** @type {typeof MODES[string]} */ mode, /** @type {string
       return mode.samples.localhost;
     case "own":
       // closed shadow root has its own <link-popup> with default rules - the mode doesn't apply there
-      return ["on", "own instance: popup on click"];
+      return ["on", "own instance: popup on hover (touch screen: on tap)"];
     default:
       return mode.samples.text;
   }
@@ -212,7 +243,7 @@ form.addEventListener("submit", (e) => e.preventDefault());
 
 /*
  * State in the url: open tab, radio and checkboxes of the playground - reload and a shared link restore them.
- *   ?t=install&m=hover&b=1&l=1&h=1   (defaults are never written: the plain url is the first tab, no filter ...)
+ *   ?t=install&m=click&b=1&l=1&h=1   (defaults are never written: the plain url is the first tab, no filter ...)
  * The url is the state: controls only write to it, render() puts it on the page.
  */
 const store = createLocationStore(

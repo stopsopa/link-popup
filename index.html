@@ -33,7 +33,7 @@
       <header class="hero">
         <h1>&lt;link-popup&gt;</h1>
         <p class="tagline">
-          Click any <code>http(s)://</code> url on the page, even in plain text, <code>&lt;pre&gt;</code>, an ACE editor or
+          Hover (on a phone: tap) any <code>http(s)://</code> url on the page, even in plain text, <code>&lt;pre&gt;</code>, an ACE editor or
           shadow DOM, and get a small <strong>Copy | Open link</strong> popup above it. One file, no dependencies.
         </p>
         <nav class="gcp-css">
@@ -54,7 +54,7 @@
         <div data-tabs>
           <div id="tab-try">
             <p>
-              None of the urls below is a link. Click them. On a phone, tap them. The url the popup belongs to is marked
+              None of the urls below is a link. Hover them. On a phone, tap them. The url the popup belongs to is marked
               with a box, without changing anything in the DOM of the page. Every
               <code>link-popup:show</code> event is shown in a toast in the corner.
             </p>
@@ -65,19 +65,23 @@
                 <div class="radio-wrapper">
                   <input type="radio" id="mode-default" name="mode" value="default" checked />
                   <label for="mode-default">Default (no filter)</label>
-                  <div class="helper-text">Click on plain text urls. Real links just navigate.</div>
+                  <div class="helper-text">Hover over plain text urls (tap on a touch screen). Real links just navigate.</div>
 
-                  <input type="radio" id="mode-anchors" name="mode" value="anchors" />
-                  <label for="mode-anchors">Real links too</label>
-                  <div class="helper-text">Popup instead of navigation for &lt;a href&gt;.</div>
+                  <input type="radio" id="mode-click" name="mode" value="click" />
+                  <label for="mode-click">On click</label>
+                  <div class="helper-text">Click on a plain text url, nothing on hover.</div>
 
                   <input type="radio" id="mode-hover" name="mode" value="hover" />
                   <label for="mode-hover">Hover and click</label>
-                  <div class="helper-text">Mouse rests over a plain text url.</div>
+                  <div class="helper-text">Hover shows it, click pins it.</div>
+
+                  <input type="radio" id="mode-anchors" name="mode" value="anchors" />
+                  <label for="mode-anchors">Real links too</label>
+                  <div class="helper-text">Special case: popup on click instead of navigation for &lt;a href&gt;.</div>
 
                   <input type="radio" id="mode-localhost" name="mode" value="localhost" />
                   <label for="mode-localhost">Skip localhost</label>
-                  <div class="helper-text">Custom rule based on the url.</div>
+                  <div class="helper-text">Default plus a custom rule based on the url.</div>
                 </div>
 
                 <h2>Options</h2>
@@ -133,8 +137,8 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
 
                 <div class="sample" data-kind="anchor">
                   <span class="label">real &lt;a href&gt;</span>
-                  <span class="gcp-css"><a href="https://github.com/stopsopa/link-popup" target="_blank">github.com/stopsopa/link-popup</a></span> (navigates
-                  in default mode, choose "Real links too" to get the popup)
+                  <span class="gcp-css"><a href="https://github.com/stopsopa/link-popup" target="_blank">github.com/stopsopa/link-popup</a></span> (a real link
+                  is left alone: it navigates, choose "Real links too" to get the popup instead)
                 </div>
 
                 <div class="sample" data-kind="text">
@@ -189,38 +193,46 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
             </p>
             <ace-editor lang="javascript" readonly>
               <script type="ace">
-                import linkPopup from "/js/link-popup.js";
+                import linkPopup, { defaultFilter } from "/js/link-popup.js";
 
                 /**
-                 * Called for every url found under the pointer, before the popup is shown.
-                 * Without a filter (null): popup on click for plain text urls only,
-                 * real <a href> links navigate as usual, nothing on hover.
-                 * With a filter: it is called for all of them, also on hover - check eventType.
+                 * Called for every url found under the pointer, before the popup is shown:
+                 * when the mouse rests over it (eventType "hover") and when it is clicked (eventType "click").
+                 * Both plain text urls and real <a href> links (then anchor is that <a>).
+                 *
+                 * Without a filter (null) defaultFilter is used: popup on hover for plain text urls only
+                 * (on a touch screen, where there is no hover: on tap), real <a href> links navigate as usual.
                  *
                  * @param {import("/js/link-popup.js").LinkPopupContext} context
                  * @param {"click" | "hover"} context.eventType  what triggered the search
                  * @param {string} context.url                    url under the pointer (or href of the <a>)
-                 * @param {Element} context.element               deepest clicked element (also in open shadow roots)
+                 * @param {Element} context.element               deepest element under the pointer (also in open shadow roots)
                  * @param {HTMLAnchorElement | null} context.anchor  real <a href="http..."> or null for plain text
+                 * @param {string} context.pointerType            "mouse", "touch" or "pen"
                  * @param {MouseEvent} context.event              click, or pointermove for "hover"
                  * @param {{ left: number, top: number, right: number, bottom: number }} context.rect  box of the url (viewport)
                  * @returns {boolean} true - show the popup, false - don't
                  */
-                linkPopup().filter = ({ eventType, url, element, anchor, event, rect }) => {
-                  if (eventType === "hover") {
-                    return false; // nothing on hover
-                  }
+                linkPopup().filter = (context) => {
+                  const { eventType, url, element, anchor, event } = context;
 
                   if (element.closest(".no-link-popup")) {
                     return false; // switched off for a part of the page
                   }
 
-                  if (anchor) {
-                    event.preventDefault(); // popup instead of navigation of a real <a>
-                    return true;
+                  if (url.includes("localhost")) {
+                    return false;
                   }
 
-                  return !url.includes("localhost");
+                  if (anchor) {
+                    if (eventType === "click") {
+                      event.preventDefault(); // popup instead of navigation of a real <a>
+                      return true;
+                    }
+                    return false;
+                  }
+
+                  return defaultFilter(context); // the rest as without a filter
                 };
               </script>
             </ace-editor>
@@ -243,11 +255,15 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
                 </tr>
                 <tr>
                   <td><code>element</code></td>
-                  <td>deepest clicked element, also inside open shadow roots</td>
+                  <td>deepest element under the pointer, also inside open shadow roots</td>
                 </tr>
                 <tr>
                   <td><code>anchor</code></td>
-                  <td>clicked real <code>&lt;a href="http..."&gt;</code>, <code>null</code> when the url was found in text</td>
+                  <td>real <code>&lt;a href="http..."&gt;</code> under the pointer, <code>null</code> when the url was found in text</td>
+                </tr>
+                <tr>
+                  <td><code>pointerType</code></td>
+                  <td><code>"mouse"</code>, <code>"touch"</code> or <code>"pen"</code></td>
                 </tr>
                 <tr>
                   <td><code>event</code></td>
@@ -263,7 +279,7 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
             <h3>Event: switch it off for one component</h3>
             <p>
               After <code>filter</code> allowed it, a cancelable <code>link-popup:show</code> event (bubbles, composed, the same
-              <code>detail</code> as the argument of <code>filter</code>) is dispatched on the clicked element.
+              <code>detail</code> as the argument of <code>filter</code>) is dispatched on the element under the pointer.
             </p>
             <ace-editor lang="javascript" readonly>
               <script type="ace">
@@ -325,7 +341,7 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
                     shadow.innerHTML = `<div class="editor"></div><link-popup></link-popup>`;
 
                     // optional - own rules only for this component
-                    shadow.querySelector("link-popup").filter = ({ url }) => !url.includes("localhost");
+                    shadow.querySelector("link-popup").filter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
                   }
                 }
               </script>
@@ -342,6 +358,7 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
                 // src/main.ts
                 import linkPopup, { type LinkPopupFilter } from "./lib/link-popup/link-popup";
 
+                // popup on click instead of the default hover
                 const filter: LinkPopupFilter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
 
                 linkPopup().filter = filter;
@@ -355,7 +372,7 @@ DOCS=https://github.com/stopsopa/link-popup#readme</pre>
               <script type="ace">
                 useEffect(() => {
                   import("./lib/link-popup/link-popup").then(({ linkPopup }) => {
-                    linkPopup().filter = ({ eventType }) => eventType === "click";
+                    linkPopup().filter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
                   });
                 }, []);
               </script>

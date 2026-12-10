@@ -1,5 +1,5 @@
 /**
- * <link-popup> - "Copy | Open link" popup shown above any http(s) url the user clicks on the page.
+ * <link-popup> - "Copy | Open link" popup shown above any http(s) url the user hovers (or taps) on the page.
  *
  * Why it exists: urls written as plain text (in a paragraph, in ACE editor, in <pre>, inside other
  * web components) are not clickable, and on mobile they are hard to select and copy.
@@ -8,10 +8,12 @@
  *
  * How it works:
  *  1. importing the module defines <link-popup> and appends one instance at the end of <body>
- *  2. on click it finds the text node under the pointer, joins it with neighbour text nodes
- *     (url can be split into many <span>s, e.g. by syntax highlighter) and looks for the url under the pointer
- *  3. clicked real <a href="http..."> is a candidate too (ignored by default, see filter below)
- *  4. `filter` decides if popup should be shown, then cancelable "link-popup:show" event is dispatched
+ *  2. when the mouse rests over a place (hover) or on click, it finds the text node under the pointer,
+ *     joins it with neighbour text nodes (url can be split into many <span>s, e.g. by syntax highlighter)
+ *     and looks for the url under the pointer
+ *  3. real <a href="http..."> under the pointer is a candidate too (ignored by default, see filter below)
+ *  4. `filter` decides if popup should be shown (default: defaultFilter below - on hover, on touch screen on tap),
+ *     then cancelable "link-popup:show" event is dispatched
  *  5. popup (native popover, top layer) is positioned above the clicked url, below when there is no space
  *  6. the url the popup belongs to is highlighted with a box (box-shadow) for as long as the popup is visible.
  *     The box is an element of this component drawn over the url (top layer, pointer-events: none),
@@ -20,30 +22,35 @@
  * Usage:
  *
  *   <script type="module" src="/js/link-popup.js"></script>
- *      // that is all - every plain text url on the page shows popup on click
+ *      // that is all - every plain text url on the page shows popup on hover (on touch screen: on tap)
  *
- *   import linkPopup from "/js/link-popup.js";
+ *   import linkPopup, { defaultFilter } from "/js/link-popup.js";
  *
- *   linkPopup().filter = ({ url, element, anchor, event, rect }) => {
+ *   // filter is called for every url found under the pointer: on hover and on click (eventType: "hover" | "click")
+ *   linkPopup().filter = (context) => {
+ *     if (context.element.closest(".no-link-popup")) {
+ *       return false; // false - don't show, true - show
+ *     }
+ *     return defaultFilter(context); // the rest as it was
+ *   };
+ *
+ *   // popup on click instead of hover, also for real <a> (instead of navigation)
+ *   linkPopup().filter = ({ eventType, anchor, event }) => {
+ *     if (eventType === "hover") {
+ *       return false;
+ *     }
  *     if (anchor) {
  *       event.preventDefault(); // stop navigation of real <a> and show popup instead
- *       return true;
  *     }
- *     return !element.closest(".no-link-popup"); // false - don't show, true - show
+ *     return true;
  *   };
  *
  *   document.addEventListener("link-popup:show", (e) => {
  *     if (e.detail.url.includes("localhost")) e.preventDefault(); // don't show
  *   });
  *
- *   // hover: filter is called also when mouse rests over the url (eventType: "click" | "hover").
- *   // Without filter there is no popup on hover. Popup shown on hover hides itself when mouse leaves.
- *   linkPopup().filter = ({ eventType, anchor }) => {
- *     if (eventType === "hover") {
- *       return anchor === null; // show on hover for plain text urls
- *     }
- *     return false; // nothing on click
- *   };
+ *   // Popup shown on hover hides itself when mouse leaves the url and the popup.
+ *   // Popup shown on click stays until click outside, scroll, Escape ...
  *
  *   linkPopup().show("https://example.com", element.getBoundingClientRect()); // show manually
  *   linkPopup().hide();
@@ -68,8 +75,10 @@ export type LinkPopupContext = {
   url: string;
   // deepest clicked element (also inside open shadow roots)
   element: Element;
-  // clicked real <a href="http..."> or null when url was found in plain text
+  // real <a href="http..."> under the pointer or null when url was found in plain text
   anchor: HTMLAnchorElement | null;
+  // what points: "mouse", "touch" or "pen" (pointerType of the pointer event, for click: of its pointerdown)
+  pointerType: string;
   // original event: click (call event.preventDefault() to stop navigation of <a>) or pointermove for "hover"
   event: MouseEvent;
   // box of the clicked url (viewport coordinates)
@@ -77,6 +86,22 @@ export type LinkPopupContext = {
 };
 
 export type LinkPopupFilter = (context: LinkPopupContext) => boolean;
+
+/**
+ * Used when no filter is defined (filter = null).
+ * Exported to build own filter on top of it: (context) => defaultFilter(context) && ...
+ */
+export function defaultFilter({ eventType, anchor, pointerType }: LinkPopupContext): boolean {
+  if (anchor) {
+    return false; // real <a href> already works as a link - leave it alone
+  }
+
+  if (eventType === "hover") {
+    return true; // mouse rests over a url in plain text
+  }
+
+  return pointerType !== "mouse"; // click: only tap (touch, pen) - there is no hover without a mouse
+}
 
 // rect - box under the pointer, highlight - all boxes of the url (one per line of text, only the visible part)
 type Found = { url: string; rect: LinkPopupRect; highlight: LinkPopupRect[] };
@@ -461,7 +486,7 @@ export class LinkPopup extends HTMLElement {
   private connection: AbortController | null = null;
   private opened: AbortController | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private down: { x: number; y: number } | null = null;
+  private down: { x: number; y: number; pointerType: string } | null = null;
   private url = "";
   // what opened the popup and the box of the url it belongs to
   private mode: LinkPopupEventType = "click";
@@ -507,12 +532,13 @@ export class LinkPopup extends HTMLElement {
 
   /**
    * Decides if popup should be shown for found url: return true - show, false - don't.
-   * Called for every clicked plain text url and for every clicked <a href="http...">.
-   * Not defined (null): show for plain text urls, don't show for real <a> (they just navigate).
-   * To show popup instead of navigation of <a>: call context.event.preventDefault() and return true.
+   * Called for every plain text url and for every <a href="http..."> when mouse rests over it
+   * (context.eventType is "hover") and when it is clicked (context.eventType is "click").
    *
-   * It is called also when mouse rests over the url - then context.eventType is "hover" (otherwise "click").
-   * Not defined (null): no popup on hover (and no search for urls on mouse move at all).
+   * Not defined (null): defaultFilter is used - popup only on hover and only for plain text urls,
+   * real <a> are left alone (they just navigate). No hover on touch screen, so there popup is shown on tap.
+   *
+   * To show popup instead of navigation of <a>: call context.event.preventDefault() on "click" and return true.
    * Popup shown on hover hides automatically when mouse leaves the url and the popup.
    */
   get filter(): LinkPopupFilter | null {
@@ -599,7 +625,7 @@ export class LinkPopup extends HTMLElement {
   }
 
   private onPointerDown(event: PointerEvent) {
-    this.down = { x: event.clientX, y: event.clientY };
+    this.down = { x: event.clientX, y: event.clientY, pointerType: event.pointerType };
   }
 
   /**
@@ -609,9 +635,8 @@ export class LinkPopup extends HTMLElement {
   private onPointerMove(event: PointerEvent) {
     clearTimeout(this.hoverTimer);
 
-    // without filter there is no popup on hover - nothing to search for.
-    // Only real mouse can hover, and moving with pressed button is drag (selecting text)
-    if (!this._filter || event.pointerType !== "mouse" || event.buttons !== 0) {
+    // only real mouse can hover, and moving with pressed button is drag (selecting text)
+    if (event.pointerType !== "mouse" || event.buttons !== 0) {
       return;
     }
 
@@ -727,12 +752,13 @@ export class LinkPopup extends HTMLElement {
       url: found.url,
       element,
       anchor,
+      // click is not a pointer event in every browser - then take it from pointerdown of that click
+      pointerType: (event as PointerEvent).pointerType || this.down?.pointerType || "mouse",
       event,
       rect: found.rect,
     };
 
-    // default (no filter): show on click for plain text urls, never on hover
-    const allowed = this._filter ? Boolean(this._filter(context)) : eventType === "click" && anchor === null;
+    const allowed = Boolean((this._filter || defaultFilter)(context));
 
     if (!allowed) {
       return;
@@ -1056,7 +1082,7 @@ if (!customElements.get(TAG)) {
 /**
  * Returns <link-popup> of the document (creates it at the end of <body> when there is none yet).
  *
- *   linkPopup().filter = ({ url }) => !url.includes("localhost");
+ *   linkPopup().filter = (context) => defaultFilter(context) && !context.url.includes("localhost");
  */
 export function linkPopup(): LinkPopup {
   let element = document.querySelector(TAG) as LinkPopup | null;

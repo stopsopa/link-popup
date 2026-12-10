@@ -1,7 +1,7 @@
 # link-popup
 
-`<link-popup>` web component: click on any `http(s)://` url on the page (plain text, `<pre>`, ACE editor, content of
-other web components) shows a small popup above it with **Copy** and **Open link**.
+`<link-popup>` web component: hover (on a touch screen: tap) over any `http(s)://` url on the page (plain text, `<pre>`,
+ACE editor, content of other web components) shows a small popup above it with **Copy** and **Open link**.
 
 Self contained: one file, no dependencies, own css in shadow root. It doesn't modify the DOM it works on and doesn't
 add listeners to it - it only listens (capture phase) on the root it lives in. So it is framework agnostic
@@ -32,50 +32,85 @@ Or from another module: `import "/js/mobileLinks/link-popup.js";`
 ```js
 import linkPopup from "/js/mobileLinks/link-popup.js";
 
-linkPopup().filter = ({ eventType, url, element, anchor, event, rect }) => {
+linkPopup().filter = ({ eventType, url, element, anchor, pointerType, event, rect }) => {
   return true; // show popup
   return false; // don't show
 };
 ```
 
-| field     | value                                                                     |
-| --------- | ------------------------------------------------------------------------- |
-| `eventType` | `"click"` or `"hover"` (see "Hover" below)                              |
-| `url`     | url found under the pointer (or `href` of the clicked `<a>`)              |
-| `element` | deepest clicked element (also inside open shadow roots)                   |
-| `anchor`  | clicked real `<a href="http...">`, `null` when url was found in text      |
-| `event`   | original click event                                                      |
-| `rect`    | box of the clicked url, viewport coordinates                              |
+Called for every url found under the pointer (plain text and real `<a>`): when the mouse rests (150ms) over it
+(`eventType` is `"hover"`) and when it is clicked (`"click"`).
 
-- `filter` not defined: popup is shown for urls in plain text, not shown for real `<a>` (they just navigate).
-- `filter` defined: it is called for both. To show the popup **instead of** navigation of `<a>`:
+| field         | value                                                                          |
+| ------------- | ------------------------------------------------------------------------------ |
+| `eventType`   | `"hover"` or `"click"`                                                         |
+| `url`         | url found under the pointer (or `href` of the `<a>`)                           |
+| `element`     | deepest element under the pointer (also inside open shadow roots)              |
+| `anchor`      | real `<a href="http...">` under the pointer, `null` when url was found in text |
+| `pointerType` | `"mouse"`, `"touch"` or `"pen"`                                                |
+| `event`       | original `click` event (`pointermove` for hover)                               |
+| `rect`        | box of the url, viewport coordinates                                           |
 
-  ```js
-  linkPopup().filter = ({ anchor, event }) => {
-    if (anchor) {
-      event.preventDefault(); // stop navigation
-    }
-    return true;
-  };
-  ```
+### Default: only on hover
 
-`linkPopup()` returns the instance of the document (creates it when missing), so it can be called at any moment.
+`filter` not defined (`null`): `defaultFilter` is used, exported from the module:
 
-### Hover
+```ts
+export function defaultFilter({ eventType, anchor, pointerType }: LinkPopupContext): boolean {
+  if (anchor) {
+    return false; // real <a href> already works as a link - leave it alone
+  }
 
-The same `filter` is called also when the mouse rests (150ms) over a url, then `eventType` is `"hover"`
-and `event` is the `pointermove` event.
+  if (eventType === "hover") {
+    return true; // mouse rests over a url in plain text
+  }
+
+  return pointerType !== "mouse"; // click: only tap (touch, pen) - there is no hover without a mouse
+}
+```
+
+So: popup on hover for urls in plain text, nothing on click with a mouse, real `<a>` just navigate.
+On a touch screen there is no hover, so there (and only there) the popup is shown on tap.
+
+Own rules on top of the default:
 
 ```js
-linkPopup().filter = ({ eventType, anchor }) => {
+import linkPopup, { defaultFilter } from "/js/mobileLinks/link-popup.js";
+
+linkPopup().filter = (context) => defaultFilter(context) && !context.url.includes("localhost");
+```
+
+### On click
+
+```js
+// only on click
+linkPopup().filter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
+
+// on hover and on click
+linkPopup().filter = ({ anchor }) => anchor === null;
+```
+
+### Real `<a>` links
+
+A real link is touched only when `filter` returns `true` for it, and even then it still navigates.
+To show the popup **instead of** navigation call `event.preventDefault()` on its click:
+
+```js
+linkPopup().filter = ({ eventType, anchor, event }) => {
   if (eventType === "hover") {
-    return anchor === null; // show on hover for plain text urls
+    return false;
   }
-  return false; // nothing on click
+  if (anchor) {
+    event.preventDefault(); // stop navigation
+  }
+  return true;
 };
 ```
 
-- `filter` not defined: no popup on hover (and no search for urls on mouse move at all).
+`linkPopup()` returns the instance of the document (creates it when missing), so it can be called at any moment.
+
+### Hover: details
+
 - Popup shown on hover hides automatically when the mouse leaves the url and the popup
   (250ms to come back, moving from the url to the popup is safe).
 - Clicking the hovered url doesn't close its popup. If `filter` allows `"click"` too, the click "pins" it:
@@ -85,7 +120,7 @@ linkPopup().filter = ({ eventType, anchor }) => {
 
 ### Event (alternative to `filter`)
 
-After `filter` allowed it, cancelable `link-popup:show` event is dispatched on the clicked element
+After `filter` allowed it, cancelable `link-popup:show` event is dispatched on the element under the pointer
 (`bubbles`, `composed`, `detail` is the same object as the argument of `filter`). `preventDefault()` = don't show.
 Good for a component which wants to switch the popup off only for itself:
 
@@ -183,7 +218,7 @@ class MyEditor extends HTMLElement {
     `;
 
     // optional - own rules only for this component
-    shadow.querySelector("link-popup").filter = ({ url }) => !url.includes("localhost");
+    shadow.querySelector("link-popup").filter = ({ eventType, anchor }) => eventType === "click" && anchor === null;
   }
 }
 ```

@@ -2,7 +2,7 @@
 
 **👉 Demo: https://stopsopa.github.io/link-popup/**
 
-`<link-popup>` web component: click any `http(s)://` url on the page, also in plain text, `<pre>`, an ACE editor or
+`<link-popup>` web component: hover (on a phone: tap) any `http(s)://` url on the page, also in plain text, `<pre>`, an ACE editor or
 shadow DOM, and get a small **Copy | Open link** popup above it. One ES module, no dependencies, any framework.
 
 ```html
@@ -29,7 +29,7 @@ npx skills update link-popup
 Example prompt:
 
 ```
-Use link-popup skill to make urls in our docs pages clickable: popup on click for plain text urls,
+Use link-popup skill to make urls in our docs pages easy to copy and open: popup on hover for plain text urls,
 also for real links inside .comment elements, never for localhost urls.
 ```
 
