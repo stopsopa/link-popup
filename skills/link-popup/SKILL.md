@@ -1,6 +1,6 @@
 ---
 name: link-popup
-description: Add the <link-popup> web component to a web page or app - hovering (on touch screens: tapping; optionally clicking) any http(s) url, also in plain text, <pre>, ACE editor or shadow DOM, shows a "Copy | Open link" popup above it. One dependency-free ES module (link-popup.ts / .js / .d.ts shipped with this skill), works with native ESM in the browser and with bundlers (Vite, webpack, esbuild), any framework. Use when urls on a page are not clickable or hard to copy (mobile), or the user mentions link-popup.
+description: link-popup
 license: GPL-2.0-only
 metadata:
   author: stopsopa
